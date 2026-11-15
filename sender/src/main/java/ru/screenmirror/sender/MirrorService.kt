@@ -105,9 +105,12 @@ class MirrorService : Service() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xF52A1008.toInt(), 0xF5100805.toInt(), 0xF5260D06.toInt())).apply { cornerRadius = dp(22).toFloat(); setStroke(dp(2), 0xFFFF6A25.toInt()) }
+            val artwork = android.graphics.drawable.BitmapDrawable(resources, android.graphics.BitmapFactory.decodeResource(resources, R.drawable.panel_artwork)).apply { gravity = Gravity.FILL; alpha = 155 }
+            val shade = android.graphics.drawable.ColorDrawable(0xA8080503.toInt())
+            val frame = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(android.graphics.Color.TRANSPARENT); setStroke(dp(2), 0xFFFF6A25.toInt()) }
+            background = android.graphics.drawable.LayerDrawable(arrayOf(artwork, shade, frame))
             elevation = dp(12).toFloat()
-            clipToOutline = false
+            clipToOutline = true
         }
         fun addPanelRow(view: View) {
             root.addView(view, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })

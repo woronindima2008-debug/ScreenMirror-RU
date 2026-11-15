@@ -104,7 +104,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         val root = FrameLayout(this).apply { setBackgroundColor(0xFF080503.toInt()); clipChildren = true }
         rootLayout = root
         backgroundView = ImageView(this@MainActivity).apply {
-            setImageResource(R.drawable.cosmic_background)
+            setImageResource(R.drawable.tv_pairing_bg)
             scaleType = ImageView.ScaleType.CENTER_CROP
             contentDescription = "Фон DmitryTranslation"
         }
@@ -151,7 +151,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             addView(ImageView(this@MainActivity).apply {
-                setImageResource(R.mipmap.ic_launcher)
+                setImageResource(R.drawable.ic_launcher)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 contentDescription = "Эмблема DmitryTranslation"
             }, android.widget.LinearLayout.LayoutParams(76, 76))
