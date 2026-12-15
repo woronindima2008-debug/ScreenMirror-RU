@@ -29,7 +29,18 @@ set(NFSMW_SDK_ENTRY_SOURCE "${nfsmw_sdk_SOURCE_DIR}/src/entry.c")
 set(NFSMW_SDK_MINHOOK_DIR "${nfsmw_sdk_SOURCE_DIR}/extern/minhook")
 
 nfsmw_add_plugin(FreezeRacers SOURCES src/FreezeRacers.cpp)
-target_include_directories(FreezeRacers PRIVATE "${nfspluginsdk_SOURCE_DIR}")
+target_include_directories(FreezeRacers PRIVATE
+    "${nfspluginsdk_SOURCE_DIR}"
+    "${NFSMW_SDK_MINHOOK_DIR}/include"
+)
+# The SDK helper's MinHook source list is scoped to its own CMake directory
+# when called through FetchContent. Add the vendored x86 backend explicitly.
+target_sources(FreezeRacers PRIVATE
+    "${NFSMW_SDK_MINHOOK_DIR}/src/buffer.c"
+    "${NFSMW_SDK_MINHOOK_DIR}/src/hook.c"
+    "${NFSMW_SDK_MINHOOK_DIR}/src/trampoline.c"
+    "${NFSMW_SDK_MINHOOK_DIR}/src/hde/hde32.c"
+)
 target_link_libraries(FreezeRacers PRIVATE nfsmw_sdk user32)
 set_target_properties(FreezeRacers PROPERTIES
     CXX_STANDARD 20
