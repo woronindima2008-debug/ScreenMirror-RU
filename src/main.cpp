@@ -20,16 +20,17 @@ constexpr std::size_t kForceStopOnSlot = 27;
 constexpr std::size_t kForceStopOffSlot = 28;
 constexpr std::size_t kGetForceStopSlot = 29;
 constexpr std::uint32_t kDriverClassRacer = 3;
-constexpr std::uint8_t kForceStopFlag = 1u;
+constexpr std::uint8_t kForceStopMask = 3u; // ForceStop | InstantStop
 constexpr std::uint32_t kMaxVehicles = 256;
 
 using GetDriverClassFn = std::uint32_t (NFSMW_THISCALL *)(void*);
-using ForceStopFn = void (NFSMW_THISCALL *)(void*, std::uint8_t);
-using GetForceStopFn = std::uint8_t (NFSMW_THISCALL *)(void*);
+using ForceStopFn = void (NFSMW_THISCALL *)(void*, char);
+using GetForceStopFn = char (NFSMW_THISCALL *)(void*);
 
 std::atomic<unsigned> g_pendingToggles{0};
 bool g_frozen = false;
-std::array<void*, kMaxVehicles> g_changedVehicles{};
+struct ChangedVehicle { void* pointer = nullptr; std::uint8_t ownedBits = 0; };
+std::array<ChangedVehicle, kMaxVehicles> g_changedVehicles{};
 std::uint32_t g_changedCount = 0;
 std::uint32_t g_frameCount = 0;
 std::uint32_t g_lastRacerCount = 0;
@@ -147,19 +148,21 @@ void ReleaseRacers() noexcept {
     const bool listOk = GetVehicleList(&vehicles, &count);
     std::uint32_t released = 0;
     for (std::uint32_t i = 0; i < g_changedCount; ++i) {
-        void* car = g_changedVehicles[i];
-        if (!car || !listOk || !IsListed(car, vehicles, count) ||
+        void* car = g_changedVehicles[i].pointer;
+        const auto ownedBits = g_changedVehicles[i].ownedBits;
+        if (!car || !ownedBits || !listOk || !IsListed(car, vehicles, count) ||
             !Readable(car, sizeof(void*))) continue;
         void** vt = *reinterpret_cast<void***>(car);
         if (!Readable(vt, sizeof(void*) * (kGetForceStopSlot + 1))) continue;
         auto getStop = reinterpret_cast<GetForceStopFn>(vt[kGetForceStopSlot]);
         auto stopOff = reinterpret_cast<ForceStopFn>(vt[kForceStopOffSlot]);
-        if (getStop && stopOff && (getStop(car) & kForceStopFlag)) {
-            stopOff(car, kForceStopFlag);
+        if (getStop && stopOff) {
+            const auto stillOwned = static_cast<std::uint8_t>(getStop(car)) & ownedBits;
+            if (stillOwned) stopOff(car, static_cast<char>(stillOwned));
             ++released;
         }
     }
-    g_changedVehicles.fill(nullptr);
+    g_changedVehicles.fill({});
     g_changedCount = 0;
     Log("[FreezeRacers] Release pass: released=%u", released);
 }
@@ -205,6 +208,6 @@ NFSMW_PLUGIN_MAIN() {
         Log("[FreezeRacers] ERROR: frame callback registration failed");
         return NFSMW_FAIL;
     }
-    Log("[FreezeRacers] INIT OK. Press X during a race.");
+    Log("[FreezeRacers] INIT OK. Press X during a race. Stop mask=0x%02X (ForceStop|InstantStop)", kForceStopMask);
     return NFSMW_OK;
 }
