@@ -1,0 +1,32 @@
+name: Build FreezeRacers ASI
+
+on:
+  push:
+    branches: [freeze-racers-x-build]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout mod
+        uses: actions/checkout@v4
+      - name: Checkout NFSMW SDK
+        uses: actions/checkout@v4
+        with:
+          repository: s-b-repo/nfsmw-2005-sdk
+          ref: main
+          path: sdk
+      - name: Configure x86 build
+        run: cmake -S . -B build -A Win32
+      - name: Build ASI
+        run: cmake --build build --config Release
+      - name: Upload ASI
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreezeRacers-ASI-x86
+          path: build/Release/FreezeRacers.asi
+          if-no-files-found: error
