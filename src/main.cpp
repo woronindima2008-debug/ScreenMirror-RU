@@ -126,12 +126,16 @@ void FreezeRacers() noexcept {
 
         bool tracked = false;
         for (std::uint32_t j = 0; j < g_changedCount; ++j)
-            if (g_changedVehicles[j] == car) { tracked = true; break; }
-        if (tracked || (getStop(car) & kForceStopFlag)) continue;
+            if (g_changedVehicles[j].pointer == car) { tracked = true; break; }
+        if (tracked) continue;
 
-        stopOn(car, kForceStopFlag);
+        const auto currentBits = static_cast<std::uint8_t>(getStop(car));
+        const auto missingBits = static_cast<std::uint8_t>(kForceStopMask & ~currentBits);
+        if (!missingBits) continue;
+
+        stopOn(car, static_cast<char>(missingBits));
         if (g_changedCount < kMaxVehicles) {
-            g_changedVehicles[g_changedCount++] = car;
+            g_changedVehicles[g_changedCount++] = {car, missingBits};
             ++stoppedNow;
         }
     }
