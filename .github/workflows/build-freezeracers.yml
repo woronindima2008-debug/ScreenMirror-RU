@@ -27,30 +27,48 @@ jobs:
         run: |
           @'
           #include <nfsmw_sdk/platform.h>
+          #include <windows.h>
+          #include <stdio.h>
           #include <string.h>
           #ifdef __cplusplus
           extern "C" {
           #endif
           extern int (*nfsmw_plugin_main_ptr)(void);
           static volatile LONG g_nfsmw_ran = 0;
-          static void nfsmw_diag(const char *stage) {
-              char path[MAX_PATH] = {0};
-              char logpath[MAX_PATH] = {0};
-              GetModuleFileNameA(NULL, path, MAX_PATH);
-              char *slash = strrchr(path, '\\');
-              if (!slash) slash = strrchr(path, '/');
-              if (slash) *(slash + 1) = '\0';
-              lstrcpynA(logpath, path, MAX_PATH);
-              lstrcatA(logpath, "FreezeRacers.log");
-              FILE *f = NULL;
-              if (fopen_s(&f, logpath, "a") == 0 && f) {
-                  HMODULE m = GetModuleHandleA(NULL);
-                  DWORD nt = m ? *(DWORD*)((BYTE*)m + 0x3C) : 0;
-                  DWORD base = (m && nt) ? *(DWORD*)((BYTE*)m + nt + 0x34) : 0;
-                  fprintf(f, "[SDK loader] %s | exe=%s | image_base=0x%08lX | validate=%d\n",
-                      stage, path, (unsigned long)base, nfsmw_validate_speed_exe());
-                  fclose(f);
+          static void nfsmw_write_one(const char *file, const char *line) {
+              HANDLE h = CreateFileA(file, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                  NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+              if (h != INVALID_HANDLE_VALUE) {
+                  DWORD written = 0;
+                  WriteFile(h, line, (DWORD)lstrlenA(line), &written, NULL);
+                  WriteFile(h, "\r\n", 2, &written, NULL);
+                  CloseHandle(h);
               }
+          }
+          static void nfsmw_diag(const char *stage) {
+              char exe[MAX_PATH] = {0}, rootlog[MAX_PATH] = {0}, templog[MAX_PATH] = {0};
+              char line[1024] = {0}, temp[MAX_PATH] = {0};
+              GetModuleFileNameA(NULL, exe, MAX_PATH);
+              lstrcpynA(rootlog, exe, MAX_PATH);
+              char *slash = strrchr(rootlog, '\\');
+              if (!slash) slash = strrchr(rootlog, '/');
+              if (slash) *(slash + 1) = '\0';
+              lstrcpynA(templog, rootlog, MAX_PATH);
+              lstrcatA(templog, "FreezeRacers.log");
+              if (GetTempPathA(MAX_PATH, temp)) {
+                  lstrcpynA(templog, temp, MAX_PATH);
+                  lstrcatA(templog, "FreezeRacers-loader.log");
+              }
+              HMODULE m = GetModuleHandleA(NULL);
+              DWORD nt = m ? *(DWORD*)((BYTE*)m + 0x3C) : 0;
+              DWORD base = (m && nt) ? *(DWORD*)((BYTE*)m + nt + 0x34) : 0;
+              _snprintf_s(line, sizeof(line), _TRUNCATE,
+                  "[SDK loader] %s | exe=%s | image_base=0x%08lX | validate=%d",
+                  stage, exe, (unsigned long)base, nfsmw_validate_speed_exe());
+              nfsmw_write_one(rootlog, line);
+              nfsmw_write_one(templog, line);
+              OutputDebugStringA(line);
+              OutputDebugStringA("\r\n");
           }
           static int nfsmw_run_once(const char *via) {
               if (InterlockedCompareExchange(&g_nfsmw_ran, 1, 0) != 0) return 0;
@@ -68,16 +86,24 @@ jobs:
           #endif
           static DWORD WINAPI nfsmw_asi_worker(LPVOID lpv) {
               (void)lpv;
+              nfsmw_diag("ASI worker started");
               Sleep(NFSMW_ASI_INIT_DELAY_MS);
-              nfsmw_run_once("ASI worker reached");
+              nfsmw_run_once("ASI worker reached after delay");
               return 0;
           }
           BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID reserved) {
               (void)reserved;
               if (reason == DLL_PROCESS_ATTACH) {
+                  char temp[MAX_PATH] = {0}, file[MAX_PATH] = {0};
+                  if (GetTempPathA(MAX_PATH, temp)) {
+                      lstrcpynA(file, temp, MAX_PATH);
+                      lstrcatA(file, "FreezeRacers-loader.log");
+                      nfsmw_write_one(file, "DllMain: ASI DLL_PROCESS_ATTACH reached");
+                  }
                   DisableThreadLibraryCalls(hinst);
                   HANDLE h = CreateThread(NULL, 0, nfsmw_asi_worker, NULL, 0, NULL);
                   if (h) CloseHandle(h);
+                  else if (file[0]) nfsmw_write_one(file, "ERROR: CreateThread failed in DllMain");
               }
               return TRUE;
           }
