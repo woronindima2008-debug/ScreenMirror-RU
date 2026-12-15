@@ -1,0 +1,50 @@
+name: Build FreezeRacers ASI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ nfs-freezer-build ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout plugin source
+        uses: actions/checkout@v4
+        with:
+          path: plugin
+
+      - name: Checkout MWSDK
+        uses: actions/checkout@v4
+        with:
+          repository: s-b-repo/nfsmw-2005-sdk
+          ref: main
+          path: sdk
+
+      - name: Add plugin target to SDK examples
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force sdk/examples/freeze_racers | Out-Null
+          Copy-Item plugin/src/main.cpp sdk/examples/freeze_racers/main.cpp
+          Add-Content sdk/examples/CMakeLists.txt "`nnfsmw_add_plugin(freeze_racers SOURCES freeze_racers/main.cpp)"
+
+      - name: Configure x86 build
+        run: cmake -S sdk -B build -A Win32 -DNFSMW_BUILD_EXAMPLES=ON
+
+      - name: Compile ASI
+        run: cmake --build build --config Release --target freeze_racers
+
+      - name: Collect artifact
+        shell: pwsh
+        run: |
+          $asi = Get-ChildItem build -Recurse -Filter freeze_racers.asi | Select-Object -First 1
+          if (-not $asi) { throw "freeze_racers.asi was not generated" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item $asi.FullName dist/FreezeRacers.asi
+
+      - name: Upload ASI
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreezeRacers-ASI
+          path: dist/FreezeRacers.asi
+          if-no-files-found: error
