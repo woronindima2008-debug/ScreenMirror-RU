@@ -65,7 +65,7 @@ void OnGameFrame() noexcept {
 NFSMW_PLUGIN_DECLARE("Freeze Racers X", "1.0.0", "local")
 
 NFSMW_PLUGIN_MAIN() {
-    nfsmw_hotkey_register(VK_X, [](void*) {
+    nfsmw_hotkey_register('X', [](void*) {
         g_pendingToggles.fetch_add(1, std::memory_order_release);
     }, nullptr);
     nfsmw_hotkeys_start();
