@@ -21,6 +21,74 @@ jobs:
           ref: main
           path: sdk
 
+
+      - name: Add loader diagnostics before SDK validation
+        shell: pwsh
+        run: |
+          @'
+          #include <nfsmw_sdk/platform.h>
+          #ifdef __cplusplus
+          extern "C" {
+          #endif
+          extern int (*nfsmw_plugin_main_ptr)(void);
+          static volatile LONG g_nfsmw_ran = 0;
+          static void nfsmw_diag(const char *stage) {
+              char path[MAX_PATH] = {0};
+              char logpath[MAX_PATH] = {0};
+              GetModuleFileNameA(NULL, path, MAX_PATH);
+              char *slash = strrchr(path, '\\');
+              if (!slash) slash = strrchr(path, '/');
+              if (slash) *(slash + 1) = '\0';
+              lstrcpynA(logpath, path, MAX_PATH);
+              lstrcatA(logpath, "FreezeRacers.log");
+              FILE *f = NULL;
+              if (fopen_s(&f, logpath, "a") == 0 && f) {
+                  HMODULE m = GetModuleHandleA(NULL);
+                  DWORD nt = m ? *(DWORD*)((BYTE*)m + 0x3C) : 0;
+                  DWORD base = (m && nt) ? *(DWORD*)((BYTE*)m + nt + 0x34) : 0;
+                  fprintf(f, "[SDK loader] %s | exe=%s | image_base=0x%08lX | validate=%d\n",
+                      stage, path, (unsigned long)base, nfsmw_validate_speed_exe());
+                  fclose(f);
+              }
+          }
+          static int nfsmw_run_once(const char *via) {
+              if (InterlockedCompareExchange(&g_nfsmw_ran, 1, 0) != 0) return 0;
+              nfsmw_diag(via);
+              if (!nfsmw_validate_speed_exe()) {
+                  nfsmw_diag("REJECTED by speed.exe validation");
+                  OutputDebugStringA("[nfsmw_sdk] not inside speed.exe - refusing\n");
+                  return 1;
+              }
+              nfsmw_diag("validation passed; calling plugin main");
+              return nfsmw_plugin_main_ptr ? nfsmw_plugin_main_ptr() : -1;
+          }
+          #ifndef NFSMW_ASI_INIT_DELAY_MS
+          #define NFSMW_ASI_INIT_DELAY_MS 2000
+          #endif
+          static DWORD WINAPI nfsmw_asi_worker(LPVOID lpv) {
+              (void)lpv;
+              Sleep(NFSMW_ASI_INIT_DELAY_MS);
+              nfsmw_run_once("ASI worker reached");
+              return 0;
+          }
+          BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID reserved) {
+              (void)reserved;
+              if (reason == DLL_PROCESS_ATTACH) {
+                  DisableThreadLibraryCalls(hinst);
+                  HANDLE h = CreateThread(NULL, 0, nfsmw_asi_worker, NULL, 0, NULL);
+                  if (h) CloseHandle(h);
+              }
+              return TRUE;
+          }
+          NFSMW_EXPORT int BepInExNativePlugin_Load(void) { return nfsmw_run_once("BepInEx"); }
+          NFSMW_EXPORT const char *BepInExNativePlugin_GUID = "nfsmw.sdk.plugin";
+          NFSMW_EXPORT const char *BepInExNativePlugin_Name = "NFSMW SDK Plugin";
+          NFSMW_EXPORT const char *BepInExNativePlugin_Version = "1.0.0";
+          #ifdef __cplusplus
+          }
+          #endif
+          '@ | Set-Content -Encoding ascii sdk/src/entry.c
+
       - name: Add plugin target to SDK examples
         shell: pwsh
         run: |
