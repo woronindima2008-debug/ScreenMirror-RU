@@ -1,0 +1,32 @@
+cmake_minimum_required(VERSION 3.16)
+project(FreezeRacers LANGUAGES C CXX)
+
+include(FetchContent)
+
+set(NFSMW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(NFSMW_HOOKS_BACKEND "minhook" CACHE STRING "" FORCE)
+
+FetchContent_Declare(
+    nfsmw_sdk
+    GIT_REPOSITORY https://github.com/s-b-repo/nfsmw-2005-sdk.git
+    GIT_TAG main
+)
+FetchContent_MakeAvailable(nfsmw_sdk)
+
+FetchContent_Declare(
+    nfspluginsdk
+    GIT_REPOSITORY https://github.com/berkayylmao/NFSPluginSDK.git
+    GIT_TAG master
+)
+FetchContent_GetProperties(nfspluginsdk)
+if(NOT nfspluginsdk_POPULATED)
+    FetchContent_Populate(nfspluginsdk)
+endif()
+
+nfsmw_add_plugin(FreezeRacers SOURCES src/FreezeRacers.cpp)
+target_include_directories(FreezeRacers PRIVATE "${nfspluginsdk_SOURCE_DIR}")
+target_link_libraries(FreezeRacers PRIVATE user32)
+set_target_properties(FreezeRacers PROPERTIES
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED ON
+)
