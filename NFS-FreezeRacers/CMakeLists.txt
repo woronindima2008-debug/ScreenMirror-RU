@@ -23,9 +23,14 @@ if(NOT nfspluginsdk_POPULATED)
     FetchContent_Populate(nfspluginsdk)
 endif()
 
+# Explicit paths are needed because the helper is invoked from this project.
+set(NFSMW_SDK_INCLUDE_DIR "${nfsmw_sdk_SOURCE_DIR}/include")
+set(NFSMW_SDK_ENTRY_SOURCE "${nfsmw_sdk_SOURCE_DIR}/src/entry.c")
+set(NFSMW_SDK_MINHOOK_DIR "${nfsmw_sdk_SOURCE_DIR}/extern/minhook")
+
 nfsmw_add_plugin(FreezeRacers SOURCES src/FreezeRacers.cpp)
 target_include_directories(FreezeRacers PRIVATE "${nfspluginsdk_SOURCE_DIR}")
-target_link_libraries(FreezeRacers PRIVATE user32)
+target_link_libraries(FreezeRacers PRIVATE nfsmw_sdk user32)
 set_target_properties(FreezeRacers PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
