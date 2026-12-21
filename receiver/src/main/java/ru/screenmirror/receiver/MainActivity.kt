@@ -125,7 +125,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             visibility = View.GONE
         }
         root.addView(pausedLayer, FrameLayout.LayoutParams(-1, -1))
-        qrView = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(14, 14, 14, 14); background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xFFFFD078.toInt(), 0xFFFFA62E.toInt(), 0xFFFF7A1D.toInt())).apply { setStroke(4, 0xFFFF5A1F.toInt()); cornerRadius = 18f } }
+        qrView = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(14, 14, 14, 14); background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xFFB8EFFF.toInt(), 0xFF38C8FF.toInt(), 0xFF1263A5.toInt())).apply { setStroke(4, 0xFF38C8FF.toInt()); cornerRadius = 18f } }
         status = TextView(this@MainActivity).apply {
             text = "DmitryTranslation\nОжидание подключения телефона…"
             textSize = 16f
@@ -176,7 +176,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             addView(qrView, android.widget.LinearLayout.LayoutParams(260, 260))
             addView(info, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
-        column.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xE82B1008.toInt(), 0xE90F0805.toInt(), 0xE8250C05.toInt())).apply { cornerRadius = 28f * resources.displayMetrics.density; setStroke((2f * resources.displayMetrics.density).toInt(), 0xFFFF6826.toInt()) }
+        column.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xE8153454.toInt(), 0xE9081730.toInt(), 0xE8030918.toInt())).apply { cornerRadius = 28f * resources.displayMetrics.density; setStroke((2f * resources.displayMetrics.density).toInt(), 0xFF38C8FF.toInt()) }
         column.setPadding(22, 20, 22, 20)
         column.elevation = 18f * resources.displayMetrics.density
         pairingPanel = column
@@ -233,7 +233,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             try {
                 val matrix = MultiFormatWriter().encode("screenmirror://$ip:8988", BarcodeFormat.QR_CODE, 420, 420)
                 val pixels = IntArray(420 * 420)
-                for (y in 0 until 420) for (x in 0 until 420) pixels[y * 420 + x] = if (matrix[x, y]) 0xFF451006.toInt() else 0xFFFFC15A.toInt()
+                for (y in 0 until 420) for (x in 0 until 420) pixels[y * 420 + x] = if (matrix[x, y]) 0xFF061226.toInt() else 0xFFE7F7FF.toInt()
                 qrView.setImageBitmap(Bitmap.createBitmap(pixels, 420, 420, Bitmap.Config.ARGB_8888))
                 status.text = "DmitryTranslation\nАдрес телевизора: $ip"
             } catch (e: Exception) { android.util.Log.w("DmitryTranslation", "QR generation failed", e) }
