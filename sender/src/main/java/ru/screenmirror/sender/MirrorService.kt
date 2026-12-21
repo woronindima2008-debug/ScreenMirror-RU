@@ -60,6 +60,16 @@ class MirrorService : Service() {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var cpuWakeLock: PowerManager.WakeLock? = null
     @Volatile private var wifiLock: WifiManager.WifiLock? = null
+    private var screenReceiverRegistered = false
+    private val screenStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> DiagnosticLog.record(context, "SCREEN_OFF received while streaming service alive")
+                Intent.ACTION_SCREEN_ON -> DiagnosticLog.record(context, "SCREEN_ON received while streaming service alive")
+                Intent.ACTION_USER_PRESENT -> DiagnosticLog.record(context, "USER_PRESENT received")
+            }
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
