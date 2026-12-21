@@ -31,6 +31,8 @@ class MainActivity : Activity() {
     private val cameraPermissionRequest = 4106
     private val panelMicPermissionRequest = 4107
     private val panelNotificationPermissionRequest = 4108
+    private val panelOverlaySettingsRequest = 4109
+    private val panelPowerSettingsRequest = 4110
     private var notificationPermissionHandled = false
     private var permissionPanelReturn = false
     private var pendingQrLaunch = false
@@ -197,11 +199,17 @@ class MainActivity : Activity() {
             } else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
         }
         addRow("Плавающая кнопка", "Разрешение на отображение поверх других приложений.", overlay, "Включить") {
-            startActivityForResult(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), overlayRequest)
+            startActivityForResult(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), panelOverlaySettingsRequest)
         }
         addRow("Работа в фоне", "Исключение из оптимизации батареи может помочь прошивке не останавливать трансляцию. Это не гарантирует обход ограничений производителя.", power, "Настроить") {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) startActivityForResult(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), panelPowerSettingsRequest)
         }
+        content.addView(TextView(this).apply {
+            text = "Автозапуск и дополнительные ограничения фона зависят от производителя телефона. Если прошивка предлагает отдельные настройки автозапуска или фоновой активности, их нужно разрешить вручную. Приложение не может включить их без вашего участия."
+            textSize = 12f
+            setTextColor(0xFFD4E9F7.toInt())
+            setPadding((8 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
+        })
         addRow("Захват экрана", "Android отдельно спрашивает подтверждение перед каждой новой сессией трансляции.", false, "Понятно") {
             android.app.AlertDialog.Builder(this).setMessage("Это системное подтверждение нельзя выдать заранее. Оно появится, когда вы нажмёте «Начать трансляцию».").setPositiveButton("Понятно", null).show()
         }
@@ -264,7 +272,9 @@ class MainActivity : Activity() {
             } else if (scan.contents != null) status.text = "Это не QR-код DmitryTranslation"
             return
         }
-        if (requestCode == overlayRequest) {
+        if (requestCode == panelOverlaySettingsRequest || requestCode == panelPowerSettingsRequest) {
+            showPermissionsPanel()
+        } else if (requestCode == overlayRequest) {
             if (Settings.canDrawOverlays(this)) continueToCapture()
             else status.text = "Для плавающей панели разрешите показ поверх других приложений."
         } else if (requestCode == projectionRequest && resultCode == RESULT_OK && data != null) {
