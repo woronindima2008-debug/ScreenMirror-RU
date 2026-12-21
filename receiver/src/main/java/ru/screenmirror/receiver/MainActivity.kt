@@ -1,6 +1,7 @@
 package ru.screenmirror.receiver
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.media.AudioAttributes
@@ -175,6 +176,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
             addView(qrView, android.widget.LinearLayout.LayoutParams(260, 260))
             addView(info, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(android.widget.Button(this@MainActivity).apply {
+                text = "Разрешения и работа приложения"
+                isAllCaps = false
+                setOnClickListener { showTvPermissionsInfo() }
+            }, android.widget.LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = (10 * resources.displayMetrics.density).toInt()
+            })
         }
         column.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xE8153454.toInt(), 0xE9081730.toInt(), 0xE8030918.toInt())).apply { cornerRadius = 28f * resources.displayMetrics.density; setStroke((2f * resources.displayMetrics.density).toInt(), 0xFF38C8FF.toInt()) }
         column.setPadding(22, 20, 22, 20)
@@ -188,6 +196,24 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         Thread({ listenControl() }, "screenmirror-control-listener").start()
         Thread({ listenAudio() }, "screenmirror-audio-listener").start()
         registerDiscovery()
+    }
+
+
+    private fun showTvPermissionsInfo() {
+        AlertDialog.Builder(this)
+            .setTitle("Разрешения Dmitry Translation")
+            .setMessage(
+                "На телевизоре приложение работает как приёмник трансляции.\n\n" +
+                "Сеть и Wi-Fi — необходимые системные разрешения уже объявлены в приложении и выдаются Android автоматически.\n\n" +
+                "Камера — не требуется.\n" +
+                "Микрофон — не требуется: звук приходит с телефона по сети.\n" +
+                "Показ поверх других приложений — не требуется.\n" +
+                "Уведомления — не требуются для приёма трансляции.\n\n" +
+                "Экран телевизора удерживается включённым, пока приложение активно. " +
+                "Если прошивка телевизора ограничивает работу в фоне, это настраивается отдельно в системных настройках и зависит от производителя."
+            )
+            .setPositiveButton("Понятно", null)
+            .show()
     }
 
     private fun acquireReceiverWifiLock() {
