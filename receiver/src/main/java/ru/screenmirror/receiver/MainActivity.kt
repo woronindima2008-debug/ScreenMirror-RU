@@ -104,10 +104,10 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         acquireReceiverWifiLock()
-        val root = FrameLayout(this).apply { setBackgroundColor(0xFF080503.toInt()); clipChildren = true }
+        val root = FrameLayout(this).apply { setBackgroundColor(0xFF030916.toInt()); clipChildren = true }
         rootLayout = root
         backgroundView = ImageView(this@MainActivity).apply {
-            setImageResource(R.drawable.tv_pairing_bg)
+            setImageResource(R.drawable.cosmic_background)
             scaleType = ImageView.ScaleType.CENTER_CROP
             contentDescription = "Фон DmitryTranslation"
         }
@@ -120,8 +120,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             text = "Передача приостановлена"
             textSize = 25f
             gravity = Gravity.CENTER
-            setTextColor(0xFFFFA24A.toInt())
-            setBackgroundColor(0xFF080604.toInt())
+            setTextColor(0xFF8DE8FF.toInt())
+            setBackgroundColor(0xFF030916.toInt())
             visibility = View.GONE
         }
         root.addView(pausedLayer, FrameLayout.LayoutParams(-1, -1))
@@ -131,7 +131,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             textSize = 16f
             gravity = Gravity.CENTER
             includeFontPadding = false
-            setTextColor(0xFFFFE8D5.toInt())
+            setTextColor(0xFFE7F7FF.toInt())
             setPadding(24, 12, 24, 12)
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -143,7 +143,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             textSize = 14f
             gravity = Gravity.CENTER
             includeFontPadding = false
-            setTextColor(0xFFFFD5A7.toInt())
+            setTextColor(0xFFB8EFFF.toInt())
             setPadding(20, 10, 20, 10)
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -154,7 +154,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             addView(ImageView(this@MainActivity).apply {
-                setImageResource(R.drawable.ic_launcher)
+                setImageResource(R.drawable.astronaut_mark)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 contentDescription = "Эмблема DmitryTranslation"
             }, android.widget.LinearLayout.LayoutParams(76, 76))
@@ -162,15 +162,15 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 text = "DmitryTranslation"
                 textSize = 28f
                 gravity = Gravity.CENTER
-                setTextColor(0xFFFFE8D5.toInt())
+                setTextColor(0xFFE7F7FF.toInt())
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setShadowLayer(14f, 0f, 0f, 0xFFFF7A24.toInt())
+                setShadowLayer(14f, 0f, 0f, 0xFF38C8FF.toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
             addView(TextView(this@MainActivity).apply {
-                text = "КОСМИЧЕСКАЯ СТАНЦИЯ  •  БЕСПРОВОДНОЕ ПОДКЛЮЧЕНИЕ"
+                text = "ASTRONAUT LINK  •  БЕСПРОВОДНОЕ ПОДКЛЮЧЕНИЕ"
                 textSize = 13f
                 gravity = Gravity.CENTER
-                setTextColor(0xFFFFA24A.toInt())
+                setTextColor(0xFF8DE8FF.toInt())
                 setPadding(0, 4, 0, 12)
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
             addView(qrView, android.widget.LinearLayout.LayoutParams(260, 260))
