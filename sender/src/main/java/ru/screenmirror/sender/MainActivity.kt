@@ -47,6 +47,11 @@ class MainActivity : Activity() {
             background = emberSurface(24f, 0xEE120905.toInt())
             elevation = 12f
         }
+        layout.addView(android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.astronaut_mark)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Астронавт Dmitry Translation"
+        }, LinearLayout.LayoutParams(dp(104), dp(104)))
         layout.addView(TextView(this).apply {
             text = "✦ Dmitry Translation"
             textSize = 28f
