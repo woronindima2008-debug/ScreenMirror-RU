@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [ main, feature/webrtc-p2p, fix/restore-cosmic-ui ]
+    branches: [ main, feature/webrtc-p2p, fix/restore-cosmic-ui, feature/combined-cosmic-stability ]
   workflow_dispatch:
 
 permissions:
