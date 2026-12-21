@@ -5,6 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -61,12 +64,16 @@ class MirrorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        DiagnosticLog.beginSession(this)
+        DiagnosticLog.record(this, "Service onStartCommand startId=$startId sdk=${Build.VERSION.SDK_INT}")
+        registerScreenStateReceiver()
         createNotification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(7, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         } else {
             startForeground(7, notification())
         }
+        DiagnosticLog.record(this, "Foreground media-projection service started; startId=$startId; notificationsGranted=${Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED}")
         android.util.Log.i("DmitryTranslation", "Foreground media-projection service started; startId=$startId")
         acquireStreamingLocks()
         val ip = intent?.getStringExtra("ip") ?: run { releaseStreamingLocks(); stopSelf(startId); return START_NOT_STICKY }
@@ -87,6 +94,7 @@ class MirrorService : Service() {
                 }
             }
         } catch (e: Exception) {
+            DiagnosticLog.record(this, "CPU_WAKELOCK_ERROR ${e.javaClass.simpleName}: ${e.message}")
             android.util.Log.w("DmitryTranslation", "CPU wake lock unavailable", e)
         }
         try {
@@ -99,7 +107,24 @@ class MirrorService : Service() {
                 }
             }
         } catch (e: Exception) {
+            DiagnosticLog.record(this, "WIFI_LOCK_ERROR ${e.javaClass.simpleName}: ${e.message}")
             android.util.Log.w("DmitryTranslation", "Wi-Fi lock unavailable", e)
+        }
+    }
+
+    private fun registerScreenStateReceiver() {
+        if (screenReceiverRegistered) return
+        try {
+            val filter = IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) }
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            else {
+                @Suppress("DEPRECATION")
+                registerReceiver(screenStateReceiver, filter)
+            }
+            screenReceiverRegistered = true
+            DiagnosticLog.record(this, "Screen-state receiver registered")
+        } catch (e: Exception) {
+            DiagnosticLog.record(this, "SCREEN_RECEIVER_ERROR ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 
@@ -125,7 +150,11 @@ class MirrorService : Service() {
     private fun notification(): Notification {
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "mirror") else Notification.Builder(this)
         return builder.setContentTitle("DmitryTranslation").setContentText("Идёт трансляция экрана")
-            .setSmallIcon(android.R.drawable.ic_menu_view).build()
+            .setSmallIcon(android.R.drawable.ic_menu_view)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .build()
     }
 
     private fun createPanel() {
@@ -292,8 +321,11 @@ class MirrorService : Service() {
 
     private fun stream(ip: String, resultCode: Int, data: Intent) {
         try {
+            DiagnosticLog.record(this, "STREAM_START target=$ip")
             videoSocket = connectWithRetry(ip, 8988).apply { tcpNoDelay = true; sendBufferSize = 2 * 1024 * 1024 }
+            DiagnosticLog.record(this, "VIDEO_SOCKET_CONNECTED remote=${videoSocket?.remoteSocketAddress}")
             controlSocket = connectWithRetry(ip, 8989).apply { tcpNoDelay = true }
+            DiagnosticLog.record(this, "CONTROL_SOCKET_CONNECTED")
             val metrics = android.util.DisplayMetrics()
             @Suppress("DEPRECATION")
             (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
@@ -306,10 +338,13 @@ class MirrorService : Service() {
             encoder = setup.first
             val inputSurface = encoder!!.createInputSurface()
             encoder!!.start()
+            DiagnosticLog.record(this, "MEDIA_PROJECTION_REQUESTED resultCode=$resultCode")
             projection = (getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager).getMediaProjection(resultCode, data)
+            DiagnosticLog.record(this, "MEDIA_PROJECTION_CREATED")
             projection!!.registerCallback(object : MediaProjection.Callback() {
                 override fun onStop() {
                     stopReason = "media_projection_onStop"
+                    DiagnosticLog.record(this@MirrorService, "MEDIA_PROJECTION_ON_STOP callback fired")
                     android.util.Log.e("DmitryTranslation", "MediaProjection.Callback.onStop: Android revoked/stopped screen capture")
                     running = false
                     try { videoSocket?.close() } catch (e: Exception) {
@@ -320,6 +355,7 @@ class MirrorService : Service() {
             display = projection!!.createVirtualDisplay("DmitryTranslation", width, height, metrics.densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, inputSurface, null, null)
             running = true
+            DiagnosticLog.record(this, "VIRTUAL_DISPLAY_CREATED ${width}x${height}; stream loop started")
             main.post { createPanel() }
             thread(name = "screenmirror-audio") { captureAudio(ip) }
             val out = DataOutputStream(videoSocket!!.getOutputStream())
@@ -351,9 +387,11 @@ class MirrorService : Service() {
             }
         } catch (e: Exception) {
             stopReason = "video_stream_exception:${e.javaClass.simpleName}:${e.message}"
+            DiagnosticLog.record(this, "VIDEO_STREAM_EXCEPTION $stopReason")
             android.util.Log.e("DmitryTranslation", "Video stream failed; reason=$stopReason", e)
         }
         finally {
+            DiagnosticLog.record(this, "STREAM_CLEANUP reason=$stopReason projectionPresent=${projection != null} videoSocketClosed=${videoSocket?.isClosed}")
             android.util.Log.w("DmitryTranslation", "Stream cleanup started; reason=$stopReason; projectionPresent=${projection != null}; videoSocketClosed=${videoSocket?.isClosed}")
             running = false
             main.post { try { panel?.let { wm?.removeView(it) } } catch (_: Exception) {}; panel = null }
@@ -365,6 +403,7 @@ class MirrorService : Service() {
             try { videoSocket?.close(); controlSocket?.close(); audioSocket?.close() } catch (_: Exception) {}
             releaseStreamingLocks()
             stopForeground(STOP_FOREGROUND_REMOVE)
+            DiagnosticLog.endSession(this, "stream finally cleanup completed")
             stopSelf()
         }
     }
@@ -467,7 +506,18 @@ class MirrorService : Service() {
         }
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        DiagnosticLog.record(this, "SERVICE_ON_TASK_REMOVED reason=$stopReason")
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        DiagnosticLog.record(this, "SERVICE_ON_DESTROY reason=$stopReason running=$running")
+        if (screenReceiverRegistered) {
+            try { unregisterReceiver(screenStateReceiver) } catch (_: Exception) {}
+            screenReceiverRegistered = false
+        }
+        DiagnosticLog.endSession(this, "service onDestroy")
         android.util.Log.w("DmitryTranslation", "MirrorService.onDestroy; reason=$stopReason")
         running = false
         releaseStreamingLocks()
