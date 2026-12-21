@@ -2,6 +2,9 @@ package ru.screenmirror.sender
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.ClipboardManager
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
@@ -24,11 +27,14 @@ class MainActivity : Activity() {
     private val projectionRequest = 4102
     private val overlayRequest = 4103
     private val audioPermissionRequest = 4104
+    private val notificationPermissionRequest = 4105
     private var discovery: NsdManager? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        DiagnosticLog.detectPreviousUncleanExit(this)
+        DiagnosticLog.record(this, "MAIN_ACTIVITY_CREATED sdk=${android.os.Build.VERSION.SDK_INT}")
         val pad = (20 * resources.displayMetrics.density).toInt()
         fun emberSurface(radius: Float = 18f, fill: Int = 0xEE160A06.toInt()) = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
@@ -102,6 +108,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, pad, 0, 0)
         }
+        layout.addView(emberButton("Диагностика / скопировать отчёт") { showDiagnostics() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
         layout.addView(status)
         val root = android.widget.FrameLayout(this)
         val backdrop = android.widget.ImageView(this).apply {
@@ -112,6 +119,26 @@ class MainActivity : Activity() {
         root.addView(android.view.View(this).apply { setBackgroundColor(0x99000000.toInt()) }, android.widget.FrameLayout.LayoutParams(-1, -1))
         root.addView(layout, android.widget.FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
+        requestNotificationPermissionIfNeeded()
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
+        }
+    }
+
+    private fun showDiagnostics() {
+        AlertDialog.Builder(this)
+            .setTitle("Диагностика Dmitry Translation")
+            .setMessage(DiagnosticLog.buildReport(this))
+            .setPositiveButton("Скопировать") { _, _ ->
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Dmitry Translation diagnostics", DiagnosticLog.buildReport(this)))
+                android.widget.Toast.makeText(this, "Отчёт скопирован. Вставь его сюда сообщением.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton("Закрыть", null)
+            .show()
     }
 
     private fun discoverTv() {
@@ -169,14 +196,24 @@ class MainActivity : Activity() {
             if (Settings.canDrawOverlays(this)) continueToCapture()
             else status.text = "Для плавающей панели разрешите показ поверх других приложений."
         } else if (requestCode == projectionRequest && resultCode == RESULT_OK && data != null) {
+            DiagnosticLog.record(this, "SCREEN_CAPTURE_PERMISSION_GRANTED")
             val service = Intent(this, MirrorService::class.java).apply {
                 putExtra("ip", address.text.toString().trim())
                 putExtra("resultCode", resultCode)
                 putExtra("projectionData", data)
             }
-            startForegroundService(service)
+            try {
+                startForegroundService(service)
+            } catch (e: Exception) {
+                DiagnosticLog.record(this, "START_FOREGROUND_SERVICE_ERROR ${e.javaClass.simpleName}: ${e.message}")
+                status.text = "Не удалось запустить службу: ${e.message}"
+                return
+            }
             status.text = "Запуск DmitryTranslation…"
-        } else if (requestCode == projectionRequest) status.text = "Разрешение на трансляцию не выдано."
+        } else if (requestCode == projectionRequest) {
+            DiagnosticLog.record(this, "SCREEN_CAPTURE_PERMISSION_DENIED_OR_CANCELLED resultCode=$resultCode")
+            status.text = "Разрешение на трансляцию не выдано."
+        }
     }
 
     private fun continueToCapture() {
@@ -191,7 +228,9 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == audioPermissionRequest) {
+        if (requestCode == notificationPermissionRequest) {
+            DiagnosticLog.record(this, "POST_NOTIFICATIONS_RESULT granted=${grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED}")
+        } else if (requestCode == audioPermissionRequest) {
             if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
                 status.text = "Доступ к звуку не выдан: трансляция продолжится без звука."
             }
@@ -205,6 +244,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        DiagnosticLog.record(this, "MAIN_ACTIVITY_DESTROYED")
         try { discoveryListener?.let { discovery?.stopServiceDiscovery(it) } } catch (_: Exception) {}
         super.onDestroy()
     }
