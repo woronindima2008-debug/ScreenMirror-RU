@@ -179,8 +179,10 @@ class MainActivity : Activity() {
             (getSystemService(POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName)
         } else true
         addRow("Камера", "Нужна только для сканирования QR-кода телевизора.", camera, "Разрешить") {
-            if (!camera) requestPermissions(arrayOf(Manifest.permission.CAMERA), cameraPermissionRequest)
-            else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            if (!camera) {
+                permissionPanelReturn = true
+                requestPermissions(arrayOf(Manifest.permission.CAMERA), cameraPermissionRequest)
+            } else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
         addRow("Микрофон", "Нужен для передачи звука вместе с изображением.", mic, "Разрешить") {
             if (!mic) {
