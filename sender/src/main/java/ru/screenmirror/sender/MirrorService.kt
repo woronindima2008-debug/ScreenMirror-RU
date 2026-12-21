@@ -188,6 +188,12 @@ class MirrorService : Service() {
         addPanelRow(picture)
         root.addView(finish, LinearLayout.LayoutParams(-1, -2))
 
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP or Gravity.END; x = dp(20); y = dp(120) }
         var compact = false
         head.setOnClickListener {
             compact = !compact
@@ -230,12 +236,6 @@ class MirrorService : Service() {
                 android.util.Log.w("DmitryTranslation", "Overlay resize failed", e)
             }
         }
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.TOP or Gravity.END; x = dp(20); y = dp(120) }
         head.setOnTouchListener(object : View.OnTouchListener {
             var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var dragged = false
             override fun onTouch(v: View, event: MotionEvent): Boolean {
