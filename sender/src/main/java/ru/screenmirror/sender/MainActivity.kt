@@ -51,7 +51,7 @@ class MainActivity : Activity() {
             setImageResource(R.drawable.astronaut_mark)
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             contentDescription = "Астронавт Dmitry Translation"
-        }, LinearLayout.LayoutParams(dp(104), dp(104)))
+        }, LinearLayout.LayoutParams((104 * resources.displayMetrics.density).toInt(), (104 * resources.displayMetrics.density).toInt()))
         layout.addView(TextView(this).apply {
             text = "✦ Dmitry Translation"
             textSize = 28f
