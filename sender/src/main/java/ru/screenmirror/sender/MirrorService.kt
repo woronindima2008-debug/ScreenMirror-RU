@@ -136,10 +136,10 @@ class MirrorService : Service() {
                 minHeight = dp(height)
                 isClickable = true
                 isFocusable = true
-                background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF321307.toInt(), fill, 0xFF100805.toInt())).apply { cornerRadius = dp(13).toFloat(); setStroke(dp(2), stroke) }
+                background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF153454.toInt(), fill, 0xFF061226.toInt())).apply { cornerRadius = dp(13).toFloat(); setStroke(dp(2), stroke) }
             }
         fun actionBackground(view: TextView, fill: Int, stroke: Int) {
-            view.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF321307.toInt(), fill, 0xFF100805.toInt())).apply { cornerRadius = dp(13).toFloat(); setStroke(dp(2), stroke) }
+            view.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF153454.toInt(), fill, 0xFF061226.toInt())).apply { cornerRadius = dp(13).toFloat(); setStroke(dp(2), stroke) }
         }
 
         val root = LinearLayout(this).apply {
@@ -147,7 +147,7 @@ class MirrorService : Service() {
             setPadding(dp(10), dp(10), dp(10), dp(10))
             val artwork = android.graphics.drawable.BitmapDrawable(resources, android.graphics.BitmapFactory.decodeResource(resources, R.drawable.panel_artwork)).apply { gravity = Gravity.FILL; alpha = 155 }
             val shade = android.graphics.drawable.ColorDrawable(0xA8080503.toInt())
-            val frame = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(android.graphics.Color.TRANSPARENT); setStroke(dp(2), 0xFFFF6A25.toInt()) }
+            val frame = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(android.graphics.Color.TRANSPARENT); setStroke(dp(2), 0xFF31C8FF.toInt()) }
             background = android.graphics.drawable.LayerDrawable(arrayOf(artwork, shade, frame))
             elevation = dp(12).toFloat()
             clipToOutline = true
@@ -156,22 +156,22 @@ class MirrorService : Service() {
             root.addView(view, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
 
-        val head = panelText("DmitryTranslation  ⋮", 0xFF15100B.toInt(), 0xFFFF7A2D.toInt(), 0xFFFFA24A.toInt(), 46)
-        val sound = panelText("Звук: ВКЛ", 0xFF17110B.toInt(), 0xFFFF8A3D.toInt(), 0xFFFFE8D5.toInt())
-        val picture = panelText("Изображение: ВКЛ", 0xFF17110B.toInt(), 0xFFFF8A3D.toInt(), 0xFFFFE8D5.toInt())
-        val finish = panelText("Завершить трансляцию", 0xFF211008.toInt(), 0xFFFF7A24.toInt(), 0xFFFFC18A.toInt())
+        val head = panelText("DmitryTranslation  ⋮", 0xFF0B1C35.toInt(), 0xFF56D9FF.toInt(), 0xFF8DE8FF.toInt(), 46)
+        val sound = panelText("Звук: ВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
+        val picture = panelText("Изображение: ВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
+        val finish = panelText("Завершить трансляцию", 0xFF102947.toInt(), 0xFF38C8FF.toInt(), 0xFFA8EFFF.toInt())
         sound.setOnClickListener {
             audioEnabled = !audioEnabled
             sound.text = if (audioEnabled) "Звук: ВКЛ" else "Звук: ВЫКЛ"
             actionBackground(sound, if (audioEnabled) 0x99060912.toInt() else 0xAA210B0A.toInt(),
-                if (audioEnabled) 0xFFFF8A3D.toInt() else 0xFFFF6238.toInt())
+                if (audioEnabled) 0xFF37BFFF.toInt() else 0xFFFF6B7A.toInt())
             sendControl(if (audioEnabled) 2 else 3)
         }
         picture.setOnClickListener {
             videoEnabled = !videoEnabled
             picture.text = if (videoEnabled) "Изображение: ВКЛ" else "Изображение: ВЫКЛ"
             actionBackground(picture, if (videoEnabled) 0x99060912.toInt() else 0xAA210B0A.toInt(),
-                if (videoEnabled) 0xFFFF8A3D.toInt() else 0xFFFF6238.toInt())
+                if (videoEnabled) 0xFF37BFFF.toInt() else 0xFFFF6B7A.toInt())
             sendControl(if (videoEnabled) 4 else 5)
         }
         finish.setOnClickListener { stopSelf() }
@@ -188,13 +188,13 @@ class MirrorService : Service() {
             finish.visibility = if (compact) View.GONE else View.VISIBLE
             if (compact) {
                 root.setPadding(0, 0, 0, 0)
-                head.text = "D"
+                head.text = "✦"
                 head.textSize = 20f
                 head.setPadding(0, 0, 0, 0)
                 head.layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
             } else {
                 root.setPadding(dp(10), dp(10), dp(10), dp(10))
-                head.text = "DmitryTranslation  ⋮"
+                head.text = "Dmitry Translation  ⋮"
                 head.textSize = 14f
                 head.setPadding(dp(14), dp(8), dp(14), dp(8))
                 head.layoutParams = LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(8) }
