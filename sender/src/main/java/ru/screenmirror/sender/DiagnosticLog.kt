@@ -23,7 +23,7 @@ object DiagnosticLog {
                 file.renameTo(old)
             }
             val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS Z", Locale.US).format(Date())
-            file.appendText("$stamp | $event\\n", Charsets.UTF_8)
+            file.appendText("$stamp | $event\n", Charsets.UTF_8)
         } catch (_: Exception) { }
     }
 
@@ -54,22 +54,22 @@ object DiagnosticLog {
     fun buildReport(context: Context): String {
         val file = File(context.applicationContext.filesDir, "dmitry_diagnostics.log")
         val header = buildString {
-            append("Dmitry Translation diagnostics\\n")
-            append("Device: ${Build.MANUFACTURER} ${Build.MODEL}\\n")
-            append("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\\n")
+            append("Dmitry Translation diagnostics\n")
+            append("Device: ${Build.MANUFACTURER} ${Build.MODEL}\n")
+            append("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
             append("App version: ")
             try {
                 @Suppress("DEPRECATION")
                 val info = context.packageManager.getPackageInfo(context.packageName, 0)
                 append("${info.versionName} (${info.longVersionCode})")
             } catch (_: Exception) { append("unknown") }
-            append("\\nNotification permission: ")
+            append("\nNotification permission: ")
             append(if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) "granted" else "denied")
-            append("\\nSession flag active: ")
+            append("\nSession flag active: ")
             append(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ACTIVE_KEY, false))
-            append("\\n\\n--- event log ---\\n")
+            append("\n\n--- event log ---\n")
         }
-        val body = try { if (file.exists()) file.readText(Charsets.UTF_8) else "(no events recorded yet)\\n" } catch (_: Exception) { "(unable to read log)\\n" }
+        val body = try { if (file.exists()) file.readText(Charsets.UTF_8) else "(no events recorded yet)\n" } catch (_: Exception) { "(unable to read log)\n" }
         return (header + body).takeLast(18000)
     }
 }
