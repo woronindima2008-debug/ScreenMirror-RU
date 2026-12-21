@@ -33,10 +33,10 @@ class MainActivity : Activity() {
         fun emberSurface(radius: Float = 18f, fill: Int = 0xEE160A06.toInt()) = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             intArrayOf(0xF52A1008.toInt(), fill, 0xF5090706.toInt())
-        ).apply { cornerRadius = radius * resources.displayMetrics.density; setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFFFF6A25.toInt()) }
+        ).apply { cornerRadius = radius * resources.displayMetrics.density; setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFF31C8FF.toInt()) }
         fun emberButton(label: String, action: () -> Unit) = Button(this).apply {
             text = label; setTextColor(0xFFFFE2BF.toInt()); textSize = 15f
-            background = emberSurface(14f, 0xFF281006.toInt()); isAllCaps = false
+            background = emberSurface(14f, 0xFF102947.toInt()); isAllCaps = false
             setPadding(pad, pad / 2, pad, pad / 2); elevation = 5f
             setOnClickListener { action() }
         }
@@ -48,23 +48,23 @@ class MainActivity : Activity() {
             elevation = 12f
         }
         layout.addView(TextView(this).apply {
-            text = "✦ DmitryTranslation"
+            text = "✦ Dmitry Translation"
             textSize = 28f
-            setTextColor(0xFFFFE8D5.toInt())
+            setTextColor(0xFFE7F7FF.toInt())
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
         }, ViewGroup.LayoutParams(-1, -2))
         layout.addView(TextView(this).apply {
-            text = "КОСМИЧЕСКАЯ СТАНЦИЯ  •  БЕСПРОВОДНАЯ ПЕРЕДАЧА"
+            text = "ASTRONAUT LINK  •  БЕСПРОВОДНАЯ ПЕРЕДАЧА"
             textSize = 14f
             gravity = Gravity.CENTER
-            setTextColor(0xFFFFA24A.toInt())
+            setTextColor(0xFF8DE8FF.toInt())
             setPadding(0, pad, 0, pad)
         })
         address = EditText(this).apply {
-            setTextColor(0xFFFFE8D5.toInt())
+            setTextColor(0xFFE7F7FF.toInt())
             setHintTextColor(0xFFD6A477.toInt())
-            background = emberSurface(12f, 0xFF1B0D07.toInt())
+            background = emberSurface(12f, 0xFF0B1C35.toInt())
             setPadding(pad / 2, pad / 2, pad / 2, pad / 2)
             hint = "IP-адрес телевизора"
             setSingleLine(true)
@@ -100,7 +100,7 @@ class MainActivity : Activity() {
         layout.addView(status)
         val root = android.widget.FrameLayout(this)
         val backdrop = android.widget.ImageView(this).apply {
-            setImageResource(R.drawable.bg_pairing)
+            setImageResource(R.drawable.cosmic_background)
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
         }
         root.addView(backdrop, android.widget.FrameLayout.LayoutParams(-1, -1))
