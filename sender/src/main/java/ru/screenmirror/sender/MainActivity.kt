@@ -9,6 +9,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
 import android.view.ViewGroup
@@ -24,6 +25,8 @@ class MainActivity : Activity() {
     private val projectionRequest = 4102
     private val overlayRequest = 4103
     private val audioPermissionRequest = 4104
+    private val notificationPermissionRequest = 4105
+    private var notificationPermissionHandled = false
     private var discovery: NsdManager? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
 
@@ -180,6 +183,11 @@ class MainActivity : Activity() {
     }
 
     private fun continueToCapture() {
+        if (Build.VERSION.SDK_INT >= 33 && !notificationPermissionHandled &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
+            return
+        }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), audioPermissionRequest)
         } else requestCapture()
@@ -191,7 +199,13 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == audioPermissionRequest) {
+        if (requestCode == notificationPermissionRequest) {
+            notificationPermissionHandled = true
+            if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
+                status.text = "Уведомления не разрешены: Android может скрывать уведомление трансляции."
+            }
+            continueToCapture()
+        } else if (requestCode == audioPermissionRequest) {
             if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
                 status.text = "Доступ к звуку не выдан: трансляция продолжится без звука."
             }
