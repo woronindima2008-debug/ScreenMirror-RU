@@ -145,10 +145,9 @@ class MirrorService : Service() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            val artwork = android.graphics.drawable.BitmapDrawable(resources, android.graphics.BitmapFactory.decodeResource(resources, R.drawable.panel_artwork)).apply { gravity = Gravity.FILL; alpha = 155 }
-            val shade = android.graphics.drawable.ColorDrawable(0xA8080503.toInt())
-            val frame = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(android.graphics.Color.TRANSPARENT); setStroke(dp(2), 0xFF31C8FF.toInt()) }
-            background = android.graphics.drawable.LayerDrawable(arrayOf(artwork, shade, frame))
+            val cosmic = resources.getDrawable(R.drawable.panel_cosmic_fire, theme)
+            background = cosmic
+
             elevation = dp(12).toFloat()
             clipToOutline = true
         }
