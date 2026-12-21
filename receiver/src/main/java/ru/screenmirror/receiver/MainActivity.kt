@@ -11,6 +11,7 @@ import android.media.MediaFormat
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Bundle
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.view.Gravity
 import android.view.Surface
@@ -53,6 +54,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     // Keep the window-scoped display preference so the TV output mode can be restored after mirroring.
     private var originalPreferredDisplayModeId: Int? = null
     private var requestedDisplayModeId: Int? = null
+    private var receiverWifiLock: WifiManager.WifiLock? = null
 
 
     @Volatile private var streamActive = false
@@ -101,6 +103,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        acquireReceiverWifiLock()
         val root = FrameLayout(this).apply { setBackgroundColor(0xFF080503.toInt()); clipChildren = true }
         rootLayout = root
         backgroundView = ImageView(this@MainActivity).apply {
@@ -185,6 +188,27 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         Thread({ listenControl() }, "screenmirror-control-listener").start()
         Thread({ listenAudio() }, "screenmirror-audio-listener").start()
         registerDiscovery()
+    }
+
+    private fun acquireReceiverWifiLock() {
+        try {
+            val wifi = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
+            if (wifi.isWifiEnabled) {
+                @Suppress("DEPRECATION")
+                receiverWifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "DmitryTranslation:TV-Wifi").apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("DmitryTranslation", "TV Wi-Fi lock unavailable", e)
+        }
+    }
+
+    private fun releaseReceiverWifiLock() {
+        try { receiverWifiLock?.let { if (it.isHeld) it.release() } } catch (e: Exception) {
+            android.util.Log.w("DmitryTranslation", "TV Wi-Fi lock release failed", e)
+        } finally { receiverWifiLock = null }
     }
 
     private fun registerDiscovery() {
@@ -326,7 +350,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         try {
             controlServer = ServerSocket(8989)
             while (alive.get()) {
-                val peer = controlServer!!.accept()
+                val peer = controlServer!!.accept().apply { keepAlive = true; tcpNoDelay = true }
                 Thread({
                     peer.use { s ->
                         val input = DataInputStream(s.getInputStream())
@@ -348,7 +372,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         try {
             server = ServerSocket(8988)
             while (alive.get()) {
-                val client = server!!.accept()
+                val client = server!!.accept().apply { keepAlive = true; tcpNoDelay = true }
                 streamActive = true
                 runOnUiThread {
                     backgroundView.visibility = View.GONE
@@ -437,7 +461,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         try {
             audioServer = ServerSocket(8990)
             while (alive.get()) {
-                val peer = audioServer!!.accept()
+                val peer = audioServer!!.accept().apply { keepAlive = true; tcpNoDelay = true }
                 Thread({ decodeAudio(peer) }, "screenmirror-audio-client").start()
             }
         } catch (e: Exception) { if (alive.get()) android.util.Log.e("DmitryTranslation", "audio listener", e) }
@@ -513,6 +537,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     override fun onDestroy() {
         restorePreferredDisplayMode()
+        releaseReceiverWifiLock()
         alive.set(false)
         synchronized(surfaceLock) { surfaceLock.notifyAll() }
         try { server?.close(); controlServer?.close(); audioServer?.close() } catch (_: Exception) {}
