@@ -2,6 +2,7 @@ package ru.screenmirror.sender
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
@@ -17,6 +18,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ScrollView
 import com.google.zxing.integration.android.IntentIntegrator
 
 class MainActivity : Activity() {
@@ -26,7 +28,10 @@ class MainActivity : Activity() {
     private val overlayRequest = 4103
     private val audioPermissionRequest = 4104
     private val notificationPermissionRequest = 4105
+    private val cameraPermissionRequest = 4106
     private var notificationPermissionHandled = false
+    private var resumePermissionsPanel = false
+    private var pendingQrLaunch = false
     private var discovery: NsdManager? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
 
@@ -69,6 +74,8 @@ class MainActivity : Activity() {
             setTextColor(0xFF8DE8FF.toInt())
             setPadding(0, pad, 0, pad)
         })
+        layout.addView(emberButton("Разрешения и работа в фоне") { showPermissionsPanel() },
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = pad / 2 })
         address = EditText(this).apply {
             setTextColor(0xFFE7F7FF.toInt())
             setHintTextColor(0xFF9BCFE8.toInt())
@@ -81,10 +88,12 @@ class MainActivity : Activity() {
         layout.addView(address, ViewGroup.LayoutParams(-1, -2))
         layout.addView(emberButton("Найти телевизор автоматически") { discoverTv() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
         layout.addView(emberButton("Сканировать QR-код") {
-                IntentIntegrator(this@MainActivity)
-                    .setPrompt("Наведите камеру на QR-код DmitryTranslation на телевизоре")
-                    .setBeepEnabled(false)
-                    .initiateScan()
+                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    launchQrScanner()
+                } else {
+                    pendingQrLaunch = true
+                    requestPermissions(arrayOf(Manifest.permission.CAMERA), cameraPermissionRequest)
+                }
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
         layout.addView(emberButton("Начать трансляцию") {
                 if (address.text.toString().trim().isBlank()) {
@@ -115,6 +124,93 @@ class MainActivity : Activity() {
         root.addView(android.view.View(this).apply { setBackgroundColor(0x99000000.toInt()) }, android.widget.FrameLayout.LayoutParams(-1, -1))
         root.addView(layout, android.widget.FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
+    }
+
+
+    private fun launchQrScanner() {
+        IntentIntegrator(this)
+            .setPrompt("Наведите камеру на QR-код DmitryTranslation на телевизоре")
+            .setBeepEnabled(false)
+            .initiateScan()
+    }
+
+    private fun showPermissionsPanel() {
+        val density = resources.displayMetrics.density
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((18 * density).toInt(), (12 * density).toInt(), (18 * density).toInt(), (12 * density).toInt())
+        }
+        fun addRow(title: String, description: String, granted: Boolean, actionLabel: String, action: () -> Unit) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding((12 * density).toInt(), (9 * density).toInt(), (12 * density).toInt(), (9 * density).toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 12 * density
+                    setColor(0xFF102947.toInt())
+                    setStroke((1 * density).toInt(), 0xFF31C8FF.toInt())
+                }
+            }
+            card.addView(TextView(this).apply {
+                text = "$title  •  " + if (granted) "РАЗРЕШЕНО" else "ТРЕБУЕТСЯ"
+                textSize = 15f
+                setTextColor(if (granted) 0xFF8DE8FF.toInt() else 0xFFFFD18A.toInt())
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            })
+            card.addView(TextView(this).apply {
+                text = description
+                textSize = 12f
+                setTextColor(0xFFD4E9F7.toInt())
+                setPadding(0, (3 * density).toInt(), 0, (5 * density).toInt())
+            })
+            card.addView(Button(this).apply {
+                text = if (granted) "Настройки" else actionLabel
+                isAllCaps = false
+                setOnClickListener { action() }
+            })
+            content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (8 * density).toInt() })
+        }
+        val camera = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        val notifications = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val overlay = Settings.canDrawOverlays(this)
+        val power = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            (getSystemService(POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName)
+        } else true
+        addRow("Камера", "Нужна только для сканирования QR-кода телевизора.", camera, "Разрешить") {
+            if (!camera) requestPermissions(arrayOf(Manifest.permission.CAMERA), cameraPermissionRequest)
+            else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
+        addRow("Микрофон", "Нужен для передачи звука вместе с изображением.", mic, "Разрешить") {
+            if (!mic) requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), audioPermissionRequest)
+            else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
+        addRow("Уведомления", "Нужны для видимого уведомления активной трансляции (Android 13+).", notifications, "Разрешить") {
+            if (Build.VERSION.SDK_INT >= 33 && !notifications) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
+            else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+        }
+        addRow("Плавающая кнопка", "Разрешение на отображение поверх других приложений.", overlay, "Включить") {
+            startActivityForResult(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), overlayRequest)
+        }
+        addRow("Работа в фоне", "Исключение из оптимизации батареи может помочь прошивке не останавливать трансляцию. Это не гарантирует обход ограничений производителя.", power, "Настроить") {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
+        addRow("Захват экрана", "Android отдельно спрашивает подтверждение перед каждой новой сессией трансляции.", false, "Понятно") {
+            android.app.AlertDialog.Builder(this).setMessage("Это системное подтверждение нельзя выдать заранее. Оно появится, когда вы нажмёте «Начать трансляцию».").setPositiveButton("Понятно", null).show()
+        }
+        val scroll = ScrollView(this).apply { addView(content) }
+        AlertDialog.Builder(this)
+            .setTitle("Разрешения Dmitry Translation")
+            .setView(scroll)
+            .setPositiveButton("Готово", null)
+            .show()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (resumePermissionsPanel) {
+            resumePermissionsPanel = false
+            showPermissionsPanel()
+        }
     }
 
     private fun discoverTv() {
@@ -199,7 +295,11 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == notificationPermissionRequest) {
+        if (requestCode == cameraPermissionRequest) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && pendingQrLaunch) launchQrScanner()
+            else status.text = "Доступ к камере не выдан: сканирование QR-кода недоступно."
+            pendingQrLaunch = false
+        } else if (requestCode == notificationPermissionRequest) {
             notificationPermissionHandled = true
             if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
                 status.text = "Уведомления не разрешены: Android может скрывать уведомление трансляции."
