@@ -249,6 +249,8 @@ class MirrorService : Service() {
             val socket = Socket()
             try {
                 socket.connect(InetSocketAddress(host, port), 5000)
+                socket.keepAlive = true
+                socket.tcpNoDelay = true
                 return socket
             } catch (e: Exception) {
                 lastError = e
