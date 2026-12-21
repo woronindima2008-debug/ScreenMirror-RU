@@ -29,8 +29,10 @@ class MainActivity : Activity() {
     private val audioPermissionRequest = 4104
     private val notificationPermissionRequest = 4105
     private val cameraPermissionRequest = 4106
+    private val panelMicPermissionRequest = 4107
+    private val panelNotificationPermissionRequest = 4108
     private var notificationPermissionHandled = false
-    private var resumePermissionsPanel = false
+    private var permissionPanelReturn = false
     private var pendingQrLaunch = false
     private var discovery: NsdManager? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
@@ -181,12 +183,16 @@ class MainActivity : Activity() {
             else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
         addRow("Микрофон", "Нужен для передачи звука вместе с изображением.", mic, "Разрешить") {
-            if (!mic) requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), audioPermissionRequest)
-            else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            if (!mic) {
+                permissionPanelReturn = true
+                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), panelMicPermissionRequest)
+            } else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
         addRow("Уведомления", "Нужны для видимого уведомления активной трансляции (Android 13+).", notifications, "Разрешить") {
-            if (Build.VERSION.SDK_INT >= 33 && !notifications) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
-            else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            if (Build.VERSION.SDK_INT >= 33 && !notifications) {
+                permissionPanelReturn = true
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), panelNotificationPermissionRequest)
+            } else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
         }
         addRow("Плавающая кнопка", "Разрешение на отображение поверх других приложений.", overlay, "Включить") {
             startActivityForResult(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), overlayRequest)
@@ -203,14 +209,6 @@ class MainActivity : Activity() {
             .setView(scroll)
             .setPositiveButton("Готово", null)
             .show()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (resumePermissionsPanel) {
-            resumePermissionsPanel = false
-            showPermissionsPanel()
-        }
     }
 
     private fun discoverTv() {
@@ -297,8 +295,12 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == cameraPermissionRequest) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && pendingQrLaunch) launchQrScanner()
-            else status.text = "Доступ к камере не выдан: сканирование QR-кода недоступно."
+            else if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) status.text = "Доступ к камере не выдан: сканирование QR-кода недоступно."
             pendingQrLaunch = false
+            if (permissionPanelReturn) { permissionPanelReturn = false; showPermissionsPanel() }
+        } else if (requestCode == panelMicPermissionRequest || requestCode == panelNotificationPermissionRequest) {
+            permissionPanelReturn = false
+            showPermissionsPanel()
         } else if (requestCode == notificationPermissionRequest) {
             notificationPermissionHandled = true
             if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
