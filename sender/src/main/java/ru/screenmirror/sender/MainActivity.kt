@@ -35,10 +35,10 @@ class MainActivity : Activity() {
         val pad = (20 * resources.displayMetrics.density).toInt()
         fun emberSurface(radius: Float = 18f, fill: Int = 0xEE160A06.toInt()) = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(0xF52A1008.toInt(), fill, 0xF5090706.toInt())
+            intArrayOf(0xF5153454.toInt(), fill, 0xF5061226.toInt())
         ).apply { cornerRadius = radius * resources.displayMetrics.density; setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFF31C8FF.toInt()) }
         fun emberButton(label: String, action: () -> Unit) = Button(this).apply {
-            text = label; setTextColor(0xFFFFE2BF.toInt()); textSize = 15f
+            text = label; setTextColor(0xFFE7F7FF.toInt()); textSize = 15f
             background = emberSurface(14f, 0xFF102947.toInt()); isAllCaps = false
             setPadding(pad, pad / 2, pad, pad / 2); elevation = 5f
             setOnClickListener { action() }
@@ -71,7 +71,7 @@ class MainActivity : Activity() {
         })
         address = EditText(this).apply {
             setTextColor(0xFFE7F7FF.toInt())
-            setHintTextColor(0xFFD6A477.toInt())
+            setHintTextColor(0xFF9BCFE8.toInt())
             background = emberSurface(12f, 0xFF0B1C35.toInt())
             setPadding(pad / 2, pad / 2, pad / 2, pad / 2)
             hint = "IP-адрес телевизора"
@@ -101,7 +101,7 @@ class MainActivity : Activity() {
         status = TextView(this).apply {
             text = "Готово к подключению"
             textSize = 14f
-            setTextColor(0xFFFFB978.toInt())
+            setTextColor(0xFF8DE8FF.toInt())
             gravity = Gravity.CENTER
             setPadding(0, pad, 0, 0)
         }
