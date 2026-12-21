@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
@@ -40,6 +41,7 @@ import kotlin.concurrent.thread
 
 class MirrorService : Service() {
     @Volatile private var running = false
+    @Volatile private var stopReason = "not_started"
     @Volatile private var videoEnabled = true
     @Volatile private var audioEnabled = true
     private var projection: MediaProjection? = null
@@ -60,7 +62,12 @@ class MirrorService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createNotification()
-        startForeground(7, notification())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(7, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(7, notification())
+        }
+        android.util.Log.i("DmitryTranslation", "Foreground media-projection service started; startId=$startId")
         acquireStreamingLocks()
         val ip = intent?.getStringExtra("ip") ?: run { releaseStreamingLocks(); stopSelf(startId); return START_NOT_STICKY }
         val resultCode = intent.getIntExtra("resultCode", 0)
@@ -156,6 +163,8 @@ class MirrorService : Service() {
         }
 
         val head = panelText("DmitryTranslation  ⋮", 0xFF0B1C35.toInt(), 0xFF56D9FF.toInt(), 0xFF8DE8FF.toInt(), 46)
+        val expandedRootBackground = root.background
+        val expandedHeadBackground = head.background
         val sound = panelText("Звук: ВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
         val picture = panelText("Изображение: ВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
         val finish = panelText("Завершить трансляцию", 0xFF102947.toInt(), 0xFF38C8FF.toInt(), 0xFFA8EFFF.toInt())
@@ -186,19 +195,40 @@ class MirrorService : Service() {
             picture.visibility = if (compact) View.GONE else View.VISIBLE
             finish.visibility = if (compact) View.GONE else View.VISIBLE
             if (compact) {
+                // The compact control must be a single circular view, not a small
+                // panel retaining the expanded panel's cosmic background.
                 root.setPadding(0, 0, 0, 0)
+                root.background = null
+                root.elevation = 0f
+                root.clipToOutline = false
                 head.text = "✦"
                 head.textSize = 20f
                 head.setPadding(0, 0, 0, 0)
+                head.minimumWidth = dp(44)
+                head.minimumHeight = dp(44)
+                head.background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(0xEE081A30.toInt())
+                    setStroke(dp(2), 0xFF56D9FF.toInt())
+                }
                 head.layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
             } else {
                 root.setPadding(dp(10), dp(10), dp(10), dp(10))
-                head.text = "Dmitry Translation  ⋮"
+                root.background = expandedRootBackground
+                root.elevation = dp(12).toFloat()
+                root.clipToOutline = true
+                head.text = "DmitryTranslation  ⋮"
                 head.textSize = 14f
+                head.minimumWidth = 0
+                head.minimumHeight = dp(46)
+                head.background = expandedHeadBackground
                 head.setPadding(dp(14), dp(8), dp(14), dp(8))
                 head.layoutParams = LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(8) }
             }
             root.requestLayout()
+            try { wm?.updateViewLayout(root, params) } catch (e: Exception) {
+                android.util.Log.w("DmitryTranslation", "Overlay resize failed", e)
+            }
         }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
@@ -278,7 +308,14 @@ class MirrorService : Service() {
             encoder!!.start()
             projection = (getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager).getMediaProjection(resultCode, data)
             projection!!.registerCallback(object : MediaProjection.Callback() {
-                override fun onStop() { running = false; try { videoSocket?.close() } catch (_: Exception) {} }
+                override fun onStop() {
+                    stopReason = "media_projection_onStop"
+                    android.util.Log.e("DmitryTranslation", "MediaProjection.Callback.onStop: Android revoked/stopped screen capture")
+                    running = false
+                    try { videoSocket?.close() } catch (e: Exception) {
+                        android.util.Log.w("DmitryTranslation", "Socket close after projection stop failed", e)
+                    }
+                }
             }, Handler(Looper.getMainLooper()))
             display = projection!!.createVirtualDisplay("DmitryTranslation", width, height, metrics.densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, inputSurface, null, null)
@@ -312,8 +349,12 @@ class MirrorService : Service() {
                     }
                 }
             }
-        } catch (e: Exception) { android.util.Log.e("DmitryTranslation", "Video stream failed", e) }
+        } catch (e: Exception) {
+            stopReason = "video_stream_exception:${e.javaClass.simpleName}:${e.message}"
+            android.util.Log.e("DmitryTranslation", "Video stream failed; reason=$stopReason", e)
+        }
         finally {
+            android.util.Log.w("DmitryTranslation", "Stream cleanup started; reason=$stopReason; projectionPresent=${projection != null}; videoSocketClosed=${videoSocket?.isClosed}")
             running = false
             main.post { try { panel?.let { wm?.removeView(it) } } catch (_: Exception) {}; panel = null }
             try { audioRecord?.stop(); audioRecord?.release() } catch (_: Exception) {}
@@ -427,6 +468,7 @@ class MirrorService : Service() {
     }
 
     override fun onDestroy() {
+        android.util.Log.w("DmitryTranslation", "MirrorService.onDestroy; reason=$stopReason")
         running = false
         releaseStreamingLocks()
         try { videoSocket?.close(); controlSocket?.close(); audioSocket?.close() } catch (_: Exception) {}
