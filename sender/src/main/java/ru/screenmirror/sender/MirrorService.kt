@@ -22,6 +22,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
+import android.net.wifi.WifiManager
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
@@ -51,18 +53,56 @@ class MirrorService : Service() {
     private var panel: View? = null
     private var wm: WindowManager? = null
     private val main = Handler(Looper.getMainLooper())
+    @Volatile private var cpuWakeLock: PowerManager.WakeLock? = null
+    @Volatile private var wifiLock: WifiManager.WifiLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createNotification()
         startForeground(7, notification())
-        val ip = intent?.getStringExtra("ip") ?: return START_NOT_STICKY
+        acquireStreamingLocks()
+        val ip = intent?.getStringExtra("ip") ?: run { releaseStreamingLocks(); stopSelf(startId); return START_NOT_STICKY }
         val resultCode = intent.getIntExtra("resultCode", 0)
         val data = projectionIntent(intent)
-        if (data == null) { stopSelf(); return START_NOT_STICKY }
+        if (data == null) { releaseStreamingLocks(); stopSelf(startId); return START_NOT_STICKY }
         thread(name = "screenmirror-video") { stream(ip, resultCode, data) }
         return START_NOT_STICKY
+    }
+
+    private fun acquireStreamingLocks() {
+        try {
+            val power = getSystemService(POWER_SERVICE) as PowerManager
+            if (cpuWakeLock?.isHeld != true) {
+                cpuWakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "DmitryTranslation:Cpu").apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("DmitryTranslation", "CPU wake lock unavailable", e)
+        }
+        try {
+            val wifi = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
+            if (wifi.isWifiEnabled && wifiLock?.isHeld != true) {
+                @Suppress("DEPRECATION")
+                wifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "DmitryTranslation:Wifi").apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("DmitryTranslation", "Wi-Fi lock unavailable", e)
+        }
+    }
+
+    private fun releaseStreamingLocks() {
+        try { cpuWakeLock?.let { if (it.isHeld) it.release() } } catch (e: Exception) {
+            android.util.Log.w("DmitryTranslation", "CPU wake lock release failed", e)
+        } finally { cpuWakeLock = null }
+        try { wifiLock?.let { if (it.isHeld) it.release() } } catch (e: Exception) {
+            android.util.Log.w("DmitryTranslation", "Wi-Fi lock release failed", e)
+        } finally { wifiLock = null }
     }
 
     @Suppress("DEPRECATION")
@@ -281,6 +321,7 @@ class MirrorService : Service() {
             try { projection?.stop() } catch (_: Exception) {}
             try { encoder?.stop(); encoder?.release() } catch (_: Exception) {}
             try { videoSocket?.close(); controlSocket?.close(); audioSocket?.close() } catch (_: Exception) {}
+            releaseStreamingLocks()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
@@ -386,6 +427,7 @@ class MirrorService : Service() {
 
     override fun onDestroy() {
         running = false
+        releaseStreamingLocks()
         try { videoSocket?.close(); controlSocket?.close(); audioSocket?.close() } catch (_: Exception) {}
         main.post {
             try { panel?.let { wm?.removeView(it) } } catch (_: Exception) {}
