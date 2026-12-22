@@ -54,7 +54,7 @@ class SnowfallView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (!isShown || width == 0 || height == 0) return
+        if (width == 0 || height == 0) return
         if (!initialized) {
             flakes.forEach { it.x *= width.toFloat(); it.y *= height.toFloat() }
             initialized = true
