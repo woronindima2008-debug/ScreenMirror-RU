@@ -23,6 +23,7 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import ru.screenmirror.snow.SnowfallView
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import java.io.DataInputStream
@@ -41,6 +42,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var qrView: ImageView
     private lateinit var pairingPanel: View
     private lateinit var rootLayout: FrameLayout
+    private lateinit var snowfallView: SnowfallView
     private val alive = AtomicBoolean(true)
     @Volatile private var renderSurface: Surface? = null
     @Volatile private var videoPaused = false
@@ -315,6 +317,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             bottomMargin = (14 * density).toInt()
         })
         brandingPanel.visibility = View.GONE
+        snowfallView = SnowfallView(this)
+        root.addView(snowfallView, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
         surfaceView.holder.addCallback(this)
         Thread({ listenVideo() }, "screenmirror-video-listener").start()
@@ -340,9 +344,16 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             pausedLayer.layoutParams = params
         }
         val visible = streamActive && activityVisible
+        snowfallView.sideBandWidthDp = if (streamActive) 202 else 0
         notificationPanel.setStreaming(visible)
         brandingPanel.visibility = if (visible) View.VISIBLE else View.GONE
         brandingStatus.text = if (streamActive) "● ПОДКЛЮЧЕНО" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"
+    }
+
+    private fun attachDialogSnow(dialog: AlertDialog) {
+        val decor = dialog.window?.decorView as? android.view.ViewGroup ?: return
+        val snow = SnowfallView(this)
+        decor.addView(snow, android.view.ViewGroup.LayoutParams(-1, -1))
     }
 
     private fun styleCosmicDialog(dialog: AlertDialog) {
@@ -375,6 +386,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         val dialog = AlertDialog.Builder(this).setTitle("Подключение по QR-коду").setView(content)
             .setPositiveButton("Готово", null).show()
         styleCosmicDialog(dialog)
+        attachDialogSnow(dialog)
     }
 
     private fun showAboutDialog() {
