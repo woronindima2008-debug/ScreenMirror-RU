@@ -171,7 +171,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 else intArrayOf(0xFF153454.toInt(), 0xFF0B1C35.toInt(), 0xFF061226.toInt())
             ).apply {
                 cornerRadius = 16 * density
-                setStroke((if (focused) 3 else 2) * density.toInt(), if (focused) 0xFFFF9A24.toInt() else 0xFF38C8FF.toInt())
+                setStroke(((if (focused) 3 else 2) * density).toInt(), if (focused) 0xFFFF9A24.toInt() else 0xFF38C8FF.toInt())
             }
             background = paint(false)
             setOnFocusChangeListener { _, focused -> background = paint(focused) }
