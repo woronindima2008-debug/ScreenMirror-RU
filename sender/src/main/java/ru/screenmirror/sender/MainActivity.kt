@@ -60,6 +60,20 @@ class MainActivity : Activity() {
             elevation = 12f
         }
         layout.addView(android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.profile_photo)
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            contentDescription = "Фотография владельца приложения"
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = 16 * resources.displayMetrics.density
+                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFF38C8FF.toInt())
+            }
+            clipToOutline = true
+            elevation = 8f
+        }, LinearLayout.LayoutParams((104 * resources.displayMetrics.density).toInt(), (104 * resources.displayMetrics.density).toInt()).apply {
+            bottomMargin = (10 * resources.displayMetrics.density).toInt()
+        })
+        layout.addView(android.widget.ImageView(this).apply {
             setImageResource(R.drawable.astronaut_mark)
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             contentDescription = "Астронавт Dmitry Translation"
