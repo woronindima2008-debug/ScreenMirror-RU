@@ -25,8 +25,12 @@ class PhoneNotificationListener : NotificationListenerService() {
         super.onListenerConnected()
         val filter = IntentFilter(ACTION_FLUSH_ACTIVE)
         try {
-            if (Build.VERSION.SDK_INT >= 33) registerReceiver(flushReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            else @Suppress("DEPRECATION") registerReceiver(flushReceiver, filter)
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(flushReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(flushReceiver, filter)
+            }
             flushReceiverRegistered = true
         } catch (_: Exception) {}
         // Existing notifications are sent now and again when the TV address becomes available.
