@@ -167,7 +167,12 @@ class MirrorService : Service() {
 
         val head = panelText("✦", 0xFF0B1C35.toInt(), 0xFF56D9FF.toInt(), 0xFF8DE8FF.toInt(), 56).apply {
             textSize = 21f
-            layoutParams = LinearLayout.LayoutParams(dp(56), dp(66)).apply { rightMargin = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56)).apply { rightMargin = dp(8) }
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0xEE081A30.toInt())
+                setStroke(dp(2), 0xFF56D9FF.toInt())
+            }
         }
         val expandedRootBackground = root.background
         val expandedHeadBackground = head.background
@@ -237,7 +242,7 @@ class MirrorService : Service() {
                 head.minimumHeight = dp(56)
                 head.background = expandedHeadBackground
                 head.setPadding(0, 0, 0, 0)
-                head.layoutParams = LinearLayout.LayoutParams(dp(56), dp(66)).apply { rightMargin = dp(8) }
+                head.layoutParams = LinearLayout.LayoutParams(dp(56), dp(56)).apply { rightMargin = dp(8) }
             }
             root.requestLayout()
             try { wm?.updateViewLayout(root, params) } catch (e: Exception) {
