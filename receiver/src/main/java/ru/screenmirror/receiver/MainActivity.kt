@@ -57,6 +57,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private var requestedDisplayModeId: Int? = null
     private var receiverWifiLock: WifiManager.WifiLock? = null
     private lateinit var notificationPanel: TvNotificationPanel
+    private lateinit var brandingPanel: View
+    private lateinit var brandingStatus: TextView
     private var notificationServer: NotificationSocketServer? = null
 
 
@@ -87,6 +89,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             status.visibility = View.VISIBLE
             pausedLayer.visibility = View.GONE
         }
+        updateStreamingChrome()
     }
 
     override fun onPause() {
@@ -94,6 +97,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         pairingPanel.visibility = View.GONE
         status.visibility = View.GONE
         pausedLayer.visibility = View.GONE
+        updateStreamingChrome()
         super.onPause()
     }
 
@@ -193,13 +197,78 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         root.addView(column, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { leftMargin = 24; rightMargin = 24 })
         root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { leftMargin = 24; rightMargin = 24; bottomMargin = 52 })
         notificationPanel = TvNotificationPanel(this)
-        val notificationWidth = (320 * resources.displayMetrics.density).toInt()
-        val notificationHeight = (620 * resources.displayMetrics.density).toInt()
+        val density = resources.displayMetrics.density
+        val notificationWidth = (190 * density).toInt()
+        val notificationHeight = (480 * density).toInt()
         root.addView(notificationPanel, FrameLayout.LayoutParams(notificationWidth, notificationHeight, Gravity.START or Gravity.CENTER_VERTICAL).apply {
-            leftMargin = (18 * resources.displayMetrics.density).toInt()
-            topMargin = (18 * resources.displayMetrics.density).toInt()
-            bottomMargin = (18 * resources.displayMetrics.density).toInt()
+            leftMargin = (10 * density).toInt()
+            topMargin = (14 * density).toInt()
+            bottomMargin = (14 * density).toInt()
         })
+        val brand = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding((12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt())
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xF0153454.toInt(), 0xF00A1830.toInt(), 0xF0061226.toInt())
+            ).apply {
+                cornerRadius = 18 * density
+                setStroke((2 * density).toInt(), 0xFF38C8FF.toInt())
+            }
+            elevation = 14 * density
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.profile_photo)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                contentDescription = "Фотография владельца Dmitry Translation"
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 14 * density
+                    setStroke((2 * density).toInt(), 0xFF38C8FF.toInt())
+                }
+                clipToOutline = true
+            }, android.widget.LinearLayout.LayoutParams((132 * density).toInt(), (132 * density).toInt()))
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.astronaut_mark)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = "Логотип Dmitry Translation"
+            }, android.widget.LinearLayout.LayoutParams((64 * density).toInt(), (64 * density).toInt()).apply {
+                topMargin = (10 * density).toInt()
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Dmitry Translation"
+                textSize = 17f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFE7F7FF.toInt())
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(TextView(this@MainActivity).apply {
+                text = "Трансляция экрана"
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(0xFF8DE8FF.toInt())
+                setPadding(0, (6 * density).toInt(), 0, (10 * density).toInt())
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            brandingStatus = TextView(this@MainActivity).apply {
+                text = "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTextColor(0xFF8DE8FF.toInt())
+                setPadding((6 * density).toInt(), (8 * density).toInt(), (6 * density).toInt(), (8 * density).toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 10 * density
+                    setColor(0xAA061226.toInt())
+                    setStroke((1 * density).toInt(), 0xFF38C8FF.toInt())
+                }
+            }
+            addView(brandingStatus, android.widget.LinearLayout.LayoutParams(-1, -2))
+        }
+        brandingPanel = brand
+        root.addView(brandingPanel, FrameLayout.LayoutParams((190 * density).toInt(), -2, Gravity.END or Gravity.CENTER_VERTICAL).apply {
+            rightMargin = (10 * density).toInt()
+            topMargin = (14 * density).toInt()
+            bottomMargin = (14 * density).toInt()
+        })
+        brandingPanel.visibility = View.GONE
         setContentView(root)
         surfaceView.holder.addCallback(this)
         Thread({ listenVideo() }, "screenmirror-video-listener").start()
@@ -210,6 +279,25 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         registerDiscovery()
     }
 
+
+    private fun updateStreamingChrome() {
+        val density = resources.displayMetrics.density
+        val sideInset = if (streamActive) (202 * density).toInt() else 0
+        (surfaceView.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+            params.leftMargin = sideInset
+            params.rightMargin = sideInset
+            surfaceView.layoutParams = params
+        }
+        (pausedLayer.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+            params.leftMargin = sideInset
+            params.rightMargin = sideInset
+            pausedLayer.layoutParams = params
+        }
+        val visible = streamActive && activityVisible
+        notificationPanel.setStreaming(visible)
+        brandingPanel.visibility = if (visible) View.VISIBLE else View.GONE
+        brandingStatus.text = if (streamActive) "● ПОДКЛЮЧЕНО" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"
+    }
 
     private fun showTvPermissionsInfo() {
         AlertDialog.Builder(this)
@@ -413,6 +501,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 val client = server!!.accept().apply { keepAlive = true; tcpNoDelay = true }
                 streamActive = true
                 runOnUiThread {
+                    updateStreamingChrome()
                     backgroundView.visibility = View.GONE
                     backgroundShade.visibility = View.GONE
                     surfaceView.visibility = View.VISIBLE
@@ -467,6 +556,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 }
             } catch (e: Exception) {
                 streamActive = false
+                runOnUiThread { updateStreamingChrome() }
                 if (alive.get()) runOnUiThread {
                     if (activityVisible) {
                         backgroundView.visibility = View.VISIBLE
@@ -479,7 +569,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 }
             } finally {
                 streamActive = false
-                runOnUiThread { restorePreferredDisplayMode() }
+                runOnUiThread { updateStreamingChrome(); restorePreferredDisplayMode() }
                 try { codec?.stop() } catch (_: Exception) {}
                 try { codec?.release() } catch (_: Exception) {}
                 if (decoder === codec) decoder = null
