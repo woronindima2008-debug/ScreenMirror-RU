@@ -92,10 +92,17 @@ class TvNotificationPanel(context: Context) : LinearLayout(context) {
                 }
             }
             card.addView(TextView(context).apply {
-                text = item.title.ifBlank { item.app.substringAfterLast('.') }
+                text = item.app
+                setTextColor(0xFF8DE8FF.toInt())
+                textSize = 11f
+                maxLines = 1
+            })
+            if (item.title.isNotBlank()) card.addView(TextView(context).apply {
+                text = item.title
                 setTextColor(Color.WHITE)
                 textSize = 14f
                 typeface = Typeface.DEFAULT_BOLD
+                maxLines = 2
             })
             if (item.text.isNotBlank()) card.addView(TextView(context).apply {
                 text = item.text
