@@ -40,6 +40,21 @@ class MainActivity : Activity() {
     private var discovery: NsdManager? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
 
+    private fun applyFrostText(view: android.view.View) {
+        if (view is TextView) {
+            view.paint.shader = android.graphics.LinearGradient(
+                0f, 0f, 0f, (view.textSize.coerceAtLeast(12f) * 1.35f),
+                intArrayOf(0xFFFFFFFF.toInt(), 0xFF73DFFF.toInt(), 0xFFEAFBFF.toInt()),
+                null, android.graphics.Shader.TileMode.CLAMP
+            )
+            view.setShadowLayer(2.2f, 0f, 0f, 0x7738C8FF)
+            view.invalidate()
+        }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) applyFrostText(view.getChildAt(index))
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pad = (20 * resources.displayMetrics.density).toInt()
@@ -152,6 +167,7 @@ class MainActivity : Activity() {
         }
         root.addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -1))
         root.addView(SnowfallView(this), android.widget.FrameLayout.LayoutParams(-1, -1))
+        applyFrostText(root)
         setContentView(root)
     }
 
@@ -250,7 +266,7 @@ class MainActivity : Activity() {
             .setPositiveButton("Готово", null)
             .show()
         val dialogDecor = dialog.window?.decorView as? ViewGroup
-        dialogDecor?.addView(SnowfallView(this), ViewGroup.LayoutParams(-1, -1))
+        dialogDecor?.let { applyFrostText(it); it.addView(SnowfallView(this), ViewGroup.LayoutParams(-1, -1)) }
     }
 
     private fun discoverTv() {
