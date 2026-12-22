@@ -43,6 +43,7 @@ class SnowfallView(context: Context) : View(context) {
     }
     private var previousFrame = 0L
     var sideBandWidthDp: Int = 0
+    private var initialized = false
 
     init {
         isClickable = false
@@ -54,6 +55,10 @@ class SnowfallView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (!isShown || width == 0 || height == 0) return
+        if (!initialized) {
+            flakes.forEach { it.x *= width.toFloat(); it.y *= height.toFloat() }
+            initialized = true
+        }
         val now = System.nanoTime()
         val dt = if (previousFrame == 0L) 0f else ((now - previousFrame) / 1_000_000_000f).coerceIn(0f, 0.05f)
         previousFrame = now
