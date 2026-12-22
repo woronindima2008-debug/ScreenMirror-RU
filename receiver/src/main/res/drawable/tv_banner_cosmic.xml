@@ -12,4 +12,5 @@
         </shape>
     </item>
     <item android:drawable="@drawable/astronaut_mark" android:gravity="center_vertical|start" android:left="28dp" android:width="92dp" android:height="92dp"/>
+    <item android:drawable="@drawable/tv_banner_wordmark" android:gravity="center_vertical|end" android:right="14dp" android:width="190dp" android:height="112dp"/>
 </layer-list>
