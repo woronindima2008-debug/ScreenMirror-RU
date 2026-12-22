@@ -140,7 +140,7 @@ class MainActivity : Activity() {
             isFillViewport = true
             clipToPadding = false
             isVerticalScrollBarEnabled = false
-            addView(layout, ScrollView.LayoutParams(-1, -2))
+            addView(layout, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
         root.addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
