@@ -28,7 +28,6 @@ class PhoneNotificationListener : NotificationListenerService() {
             if (Build.VERSION.SDK_INT >= 33) {
                 registerReceiver(flushReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
             } else {
-                @Suppress("DEPRECATION")
                 registerReceiver(flushReceiver, filter)
             }
             flushReceiverRegistered = true
