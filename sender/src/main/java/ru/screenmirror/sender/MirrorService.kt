@@ -70,6 +70,7 @@ class MirrorService : Service() {
         android.util.Log.i("DmitryTranslation", "Foreground media-projection service started; startId=$startId")
         acquireStreamingLocks()
         val ip = intent?.getStringExtra("ip") ?: run { releaseStreamingLocks(); stopSelf(startId); return START_NOT_STICKY }
+        getSharedPreferences("dmitry_translation", MODE_PRIVATE).edit().putString("tv_ip", ip).apply()
         val resultCode = intent.getIntExtra("resultCode", 0)
         val data = projectionIntent(intent)
         if (data == null) { releaseStreamingLocks(); stopSelf(startId); return START_NOT_STICKY }
