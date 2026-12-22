@@ -12,6 +12,7 @@ import android.widget.TextView
 
 class TvNotificationPanel(context: Context) : LinearLayout(context) {
     private val items = LinkedHashMap<String, TvNotification>()
+    private var streaming = false
     private val list = LinearLayout(context)
     private val empty = TextView(context)
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -53,6 +54,12 @@ class TvNotificationPanel(context: Context) : LinearLayout(context) {
         visibility = View.GONE
     }
 
+    fun setStreaming(active: Boolean) {
+        streaming = active
+        visibility = if (streaming) View.VISIBLE else View.GONE
+        render()
+    }
+
     fun accept(item: TvNotification) {
         items[item.id] = item
         // Keep the most recent 30 entries to avoid unbounded growth.
@@ -63,7 +70,7 @@ class TvNotificationPanel(context: Context) : LinearLayout(context) {
     private fun render() {
         list.removeAllViews()
         empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-        visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+        visibility = if (streaming) View.VISIBLE else View.GONE
         items.values.toList().asReversed().forEach { item ->
             val card = LinearLayout(context).apply {
                 orientation = VERTICAL
