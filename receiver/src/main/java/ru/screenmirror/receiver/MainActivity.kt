@@ -114,7 +114,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         val root = FrameLayout(this).apply { setBackgroundColor(0xFF030916.toInt()); clipChildren = true }
         rootLayout = root
         backgroundView = ImageView(this@MainActivity).apply {
-            setImageResource(R.drawable.cosmic_background)
+            setImageResource(R.drawable.tv_pairing_bg)
             scaleType = ImageView.ScaleType.CENTER_CROP
             contentDescription = "Фон DmitryTranslation"
         }
@@ -157,44 +157,83 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
             setBackgroundColor(Color.TRANSPARENT)
         }
+        fun menuButton(label: String, action: () -> Unit) = android.widget.Button(this).apply {
+            text = label
+            textSize = 15f
+            isAllCaps = false
+            isFocusable = true
+            isFocusableInTouchMode = true
+            setTextColor(0xFFE7F7FF.toInt())
+            val density = resources.displayMetrics.density
+            fun paint(focused: Boolean) = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                if (focused) intArrayOf(0xFF3A1D05.toInt(), 0xFF1A2547.toInt(), 0xFF07152C.toInt())
+                else intArrayOf(0xFF153454.toInt(), 0xFF0B1C35.toInt(), 0xFF061226.toInt())
+            ).apply {
+                cornerRadius = 16 * density
+                setStroke((if (focused) 3 else 2) * density.toInt(), if (focused) 0xFFFF9A24.toInt() else 0xFF38C8FF.toInt())
+            }
+            background = paint(false)
+            setOnFocusChangeListener { _, focused -> background = paint(focused) }
+            setOnClickListener { action() }
+        }
         val column = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER
+            setPadding((26 * resources.displayMetrics.density).toInt(), (22 * resources.displayMetrics.density).toInt(),
+                (26 * resources.displayMetrics.density).toInt(), (22 * resources.displayMetrics.density).toInt())
             addView(ImageView(this@MainActivity).apply {
                 setImageResource(R.drawable.astronaut_mark)
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                contentDescription = "Эмблема DmitryTranslation"
-            }, android.widget.LinearLayout.LayoutParams(76, 76))
+                contentDescription = "Логотип Dmitry Translation"
+            }, android.widget.LinearLayout.LayoutParams((88 * resources.displayMetrics.density).toInt(), (88 * resources.displayMetrics.density).toInt()))
             addView(TextView(this@MainActivity).apply {
-                text = "DmitryTranslation"
-                textSize = 28f
+                text = "Dmitry Translation"
+                textSize = 30f
                 gravity = Gravity.CENTER
                 setTextColor(0xFFE7F7FF.toInt())
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setShadowLayer(14f, 0f, 0f, 0xFF38C8FF.toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
             addView(TextView(this@MainActivity).apply {
-                text = "ASTRONAUT LINK  •  БЕСПРОВОДНОЕ ПОДКЛЮЧЕНИЕ"
-                textSize = 13f
+                text = "Трансляция экрана и звука"
+                textSize = 16f
                 gravity = Gravity.CENTER
-                setTextColor(0xFF8DE8FF.toInt())
-                setPadding(0, 4, 0, 12)
+                setTextColor(0xFFB8EFFF.toInt())
+                setPadding(0, (4 * resources.displayMetrics.density).toInt(), 0, (18 * resources.displayMetrics.density).toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
-            addView(qrView, android.widget.LinearLayout.LayoutParams(260, 260))
-            addView(info, android.widget.LinearLayout.LayoutParams(-1, -2))
-            addView(android.widget.Button(this@MainActivity).apply {
-                text = "Разрешения и работа приложения"
-                isAllCaps = false
-                setOnClickListener { showTvPermissionsInfo() }
-            }, android.widget.LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = (10 * resources.displayMetrics.density).toInt()
-            })
+            val actions = android.widget.LinearLayout(this@MainActivity).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            actions.addView(menuButton("Подключение\\nпо QR-коду") { showQrDialog() },
+                android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
+                    rightMargin = (8 * resources.displayMetrics.density).toInt()
+                })
+            actions.addView(menuButton("Настройки") { showTvPermissionsInfo() },
+                android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
+                    leftMargin = (4 * resources.displayMetrics.density).toInt()
+                    rightMargin = (4 * resources.displayMetrics.density).toInt()
+                })
+            actions.addView(menuButton("О приложении") { showAboutDialog() },
+                android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
+                    leftMargin = (8 * resources.displayMetrics.density).toInt()
+                })
+            addView(actions, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
-        column.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xE8153454.toInt(), 0xE9081730.toInt(), 0xE8030918.toInt())).apply { cornerRadius = 28f * resources.displayMetrics.density; setStroke((2f * resources.displayMetrics.density).toInt(), 0xFF38C8FF.toInt()) }
-        column.setPadding(22, 20, 22, 20)
+        column.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xE8153454.toInt(), 0xE9081730.toInt(), 0xE8030918.toInt())
+        ).apply {
+            cornerRadius = 28f * resources.displayMetrics.density
+            setStroke((2f * resources.displayMetrics.density).toInt(), 0xFF38C8FF.toInt())
+        }
         column.elevation = 18f * resources.displayMetrics.density
         pairingPanel = column
-        root.addView(column, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { leftMargin = 24; rightMargin = 24 })
+        root.addView(column, FrameLayout.LayoutParams((860 * resources.displayMetrics.density).toInt(), -2, Gravity.CENTER).apply {
+            leftMargin = (20 * resources.displayMetrics.density).toInt()
+            rightMargin = (20 * resources.displayMetrics.density).toInt()
+        })
         root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { leftMargin = 24; rightMargin = 24; bottomMargin = 52 })
         notificationPanel = TvNotificationPanel(this)
         val density = resources.displayMetrics.density
@@ -297,6 +336,32 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         notificationPanel.setStreaming(visible)
         brandingPanel.visibility = if (visible) View.VISIBLE else View.GONE
         brandingStatus.text = if (streamActive) "● ПОДКЛЮЧЕНО" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"
+    }
+
+    private fun showQrDialog() {
+        (qrView.parent as? android.view.ViewGroup)?.removeView(qrView)
+        val density = resources.displayMetrics.density
+        val content = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding((18 * density).toInt(), (12 * density).toInt(), (18 * density).toInt(), (12 * density).toInt())
+            addView(qrView, android.widget.LinearLayout.LayoutParams((300 * density).toInt(), (300 * density).toInt()))
+            addView(TextView(this@MainActivity).apply {
+                text = "Откройте Dmitry Translation на телефоне и отсканируйте этот QR-код. Оба устройства должны быть в одной сети."
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFE7F7FF.toInt())
+                setPadding(0, (12 * density).toInt(), 0, 0)
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+        }
+        AlertDialog.Builder(this).setTitle("Подключение по QR-коду").setView(content)
+            .setPositiveButton("Готово", null).show()
+    }
+
+    private fun showAboutDialog() {
+        AlertDialog.Builder(this).setTitle("О Dmitry Translation")
+            .setMessage("Dmitry Translation передаёт изображение и звук с телефона на телевизор по локальной сети.\\n\\nДля подключения используйте QR-код. Устройства должны находиться в одной сети.")
+            .setPositiveButton("Закрыть", null).show()
     }
 
     private fun showTvPermissionsInfo() {
