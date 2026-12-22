@@ -129,6 +129,13 @@ class MainActivity : Activity() {
             setPadding(0, pad, 0, 0)
         }
         layout.addView(status)
+        layout.addView(TextView(this).apply {
+            text = "Создатель приложения — Дмитрий Воронин"
+            textSize = 12f
+            setTextColor(0xFF8DE8FF.toInt())
+            gravity = Gravity.CENTER
+            setPadding(0, (10 * resources.displayMetrics.density).toInt(), 0, (4 * resources.displayMetrics.density).toInt())
+        }, ViewGroup.LayoutParams(-1, -2))
         val root = android.widget.FrameLayout(this)
         val backdrop = android.widget.ImageView(this).apply {
             setImageResource(R.drawable.bg_pairing)
