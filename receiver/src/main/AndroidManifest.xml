@@ -9,15 +9,15 @@
     <application
         android:theme="@style/AppTheme"
         android:label="Dmitry Translation"
-        android:icon="@drawable/ic_launcher"
-        android:roundIcon="@drawable/ic_launcher"
-        android:banner="@drawable/tv_banner"
+        android:icon="@drawable/astronaut_mark"
+        android:roundIcon="@drawable/astronaut_mark"
+        android:banner="@drawable/tv_banner_cosmic"
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:label="Dmitry Translation"
-            android:icon="@drawable/ic_launcher"
-            android:banner="@drawable/tv_banner"
+            android:icon="@drawable/astronaut_mark"
+            android:banner="@drawable/tv_banner_cosmic"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:screenOrientation="landscape"
             android:exported="true">
