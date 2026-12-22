@@ -55,6 +55,12 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun attachDialogSnow(dialog: AlertDialog) {
+        val decor = dialog.window?.decorView as? ViewGroup ?: return
+        applyFrostText(decor)
+        decor.addView(SnowfallView(this), ViewGroup.LayoutParams(-1, -1))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pad = (20 * resources.displayMetrics.density).toInt()
@@ -257,7 +263,8 @@ class MainActivity : Activity() {
             setPadding((8 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
         })
         addRow("Захват экрана", "Android отдельно спрашивает подтверждение перед каждой новой сессией трансляции.", false, "Понятно") {
-            android.app.AlertDialog.Builder(this).setMessage("Это системное подтверждение нельзя выдать заранее. Оно появится, когда вы нажмёте «Начать трансляцию».").setPositiveButton("Понятно", null).show()
+            val dialog = android.app.AlertDialog.Builder(this).setMessage("Это системное подтверждение нельзя выдать заранее. Оно появится, когда вы нажмёте «Начать трансляцию».").setPositiveButton("Понятно", null).show()
+            attachDialogSnow(dialog)
         }
         val scroll = ScrollView(this).apply { addView(content) }
         val dialog = AlertDialog.Builder(this)
@@ -265,8 +272,7 @@ class MainActivity : Activity() {
             .setView(scroll)
             .setPositiveButton("Готово", null)
             .show()
-        val dialogDecor = dialog.window?.decorView as? ViewGroup
-        dialogDecor?.let { applyFrostText(it); it.addView(SnowfallView(this), ViewGroup.LayoutParams(-1, -1)) }
+        attachDialogSnow(dialog)
     }
 
     private fun discoverTv() {
