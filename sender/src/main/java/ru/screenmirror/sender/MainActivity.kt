@@ -138,7 +138,7 @@ class MainActivity : Activity() {
         }, ViewGroup.LayoutParams(-1, -2))
         val root = android.widget.FrameLayout(this)
         val backdrop = android.widget.ImageView(this).apply {
-            setImageResource(R.drawable.bg_pairing)
+            setImageResource(R.drawable.cosmic_background)
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
         }
         root.addView(backdrop, android.widget.FrameLayout.LayoutParams(-1, -1))
