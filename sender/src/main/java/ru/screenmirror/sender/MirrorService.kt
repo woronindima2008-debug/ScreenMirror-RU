@@ -153,7 +153,7 @@ class MirrorService : Service() {
         }
 
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
             setPadding(dp(10), dp(10), dp(10), dp(10))
             val cosmic = resources.getDrawable(R.drawable.panel_cosmic_fire, theme)
             background = cosmic
@@ -162,25 +162,30 @@ class MirrorService : Service() {
             clipToOutline = true
         }
         fun addPanelRow(view: View) {
-            root.addView(view, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            root.addView(view, LinearLayout.LayoutParams(dp(108), dp(66)).apply { rightMargin = dp(8) })
         }
 
-        val head = panelText("DmitryTranslation  ⋮", 0xFF0B1C35.toInt(), 0xFF56D9FF.toInt(), 0xFF8DE8FF.toInt(), 46)
+        val head = panelText("✦", 0xFF0B1C35.toInt(), 0xFF56D9FF.toInt(), 0xFF8DE8FF.toInt(), 56).apply {
+            textSize = 21f
+            layoutParams = LinearLayout.LayoutParams(dp(56), dp(66)).apply { rightMargin = dp(8) }
+        }
         val expandedRootBackground = root.background
         val expandedHeadBackground = head.background
-        val sound = panelText("Звук: ВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
-        val picture = panelText("Изображение: ВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
-        val finish = panelText("Завершить трансляцию", 0xFF102947.toInt(), 0xFF38C8FF.toInt(), 0xFFA8EFFF.toInt())
+        val sound = panelText("◖  Звук\nВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
+        val picture = panelText("▧  Изображение\nВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
+        val finish = panelText("■\nОстановить", 0xFF102947.toInt(), 0xFF38C8FF.toInt(), 0xFFFF7B86.toInt()).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(108), dp(66))
+        }
         sound.setOnClickListener {
             audioEnabled = !audioEnabled
-            sound.text = if (audioEnabled) "Звук: ВКЛ" else "Звук: ВЫКЛ"
+            sound.text = if (audioEnabled) "◖  Звук\nВКЛ" else "◖  Звук\nВЫКЛ"
             actionBackground(sound, if (audioEnabled) 0x99060912.toInt() else 0xAA210B0A.toInt(),
                 if (audioEnabled) 0xFF37BFFF.toInt() else 0xFFFF6B7A.toInt())
             sendControl(if (audioEnabled) 2 else 3)
         }
         picture.setOnClickListener {
             videoEnabled = !videoEnabled
-            picture.text = if (videoEnabled) "Изображение: ВКЛ" else "Изображение: ВЫКЛ"
+            picture.text = if (videoEnabled) "▧  Изображение\nВКЛ" else "▧  Изображение\nВЫКЛ"
             actionBackground(picture, if (videoEnabled) 0x99060912.toInt() else 0xAA210B0A.toInt(),
                 if (videoEnabled) 0xFF37BFFF.toInt() else 0xFFFF6B7A.toInt())
             sendControl(if (videoEnabled) 4 else 5)
@@ -189,7 +194,7 @@ class MirrorService : Service() {
         addPanelRow(head)
         addPanelRow(sound)
         addPanelRow(picture)
-        root.addView(finish, LinearLayout.LayoutParams(-1, -2))
+        root.addView(finish)
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
@@ -226,13 +231,13 @@ class MirrorService : Service() {
                 root.background = expandedRootBackground
                 root.elevation = dp(12).toFloat()
                 root.clipToOutline = true
-                head.text = "DmitryTranslation  ⋮"
-                head.textSize = 14f
-                head.minimumWidth = 0
-                head.minimumHeight = dp(46)
+                head.text = "✦"
+                head.textSize = 21f
+                head.minimumWidth = dp(56)
+                head.minimumHeight = dp(56)
                 head.background = expandedHeadBackground
-                head.setPadding(dp(14), dp(8), dp(14), dp(8))
-                head.layoutParams = LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(8) }
+                head.setPadding(0, 0, 0, 0)
+                head.layoutParams = LinearLayout.LayoutParams(dp(56), dp(66)).apply { rightMargin = dp(8) }
             }
             root.requestLayout()
             try { wm?.updateViewLayout(root, params) } catch (e: Exception) {
