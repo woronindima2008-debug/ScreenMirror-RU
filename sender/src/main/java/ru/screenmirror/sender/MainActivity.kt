@@ -20,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ScrollView
 import com.google.zxing.integration.android.IntentIntegrator
+import ru.screenmirror.snow.SnowfallView
 
 class MainActivity : Activity() {
     private lateinit var address: EditText
@@ -150,6 +151,7 @@ class MainActivity : Activity() {
             addView(layout, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
         root.addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -1))
+        root.addView(SnowfallView(this), android.widget.FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
     }
 
@@ -242,11 +244,13 @@ class MainActivity : Activity() {
             android.app.AlertDialog.Builder(this).setMessage("Это системное подтверждение нельзя выдать заранее. Оно появится, когда вы нажмёте «Начать трансляцию».").setPositiveButton("Понятно", null).show()
         }
         val scroll = ScrollView(this).apply { addView(content) }
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Разрешения Dmitry Translation")
             .setView(scroll)
             .setPositiveButton("Готово", null)
             .show()
+        val dialogDecor = dialog.window?.decorView as? ViewGroup
+        dialogDecor?.addView(SnowfallView(this), ViewGroup.LayoutParams(-1, -1))
     }
 
     private fun discoverTv() {
