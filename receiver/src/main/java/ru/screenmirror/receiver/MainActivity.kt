@@ -319,6 +319,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         brandingPanel.visibility = View.GONE
         snowfallView = SnowfallView(this)
         root.addView(snowfallView, FrameLayout.LayoutParams(-1, -1))
+        applyFrostText(root)
         setContentView(root)
         surfaceView.holder.addCallback(this)
         Thread({ listenVideo() }, "screenmirror-video-listener").start()
@@ -350,8 +351,24 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         brandingStatus.text = if (streamActive) "● ПОДКЛЮЧЕНО" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"
     }
 
+    private fun applyFrostText(view: View) {
+        if (view is TextView) {
+            view.paint.shader = android.graphics.LinearGradient(
+                0f, 0f, 0f, (view.textSize.coerceAtLeast(12f) * 1.35f),
+                intArrayOf(0xFFFFFFFF.toInt(), 0xFF73DFFF.toInt(), 0xFFEAFBFF.toInt()),
+                null, android.graphics.Shader.TileMode.CLAMP
+            )
+            view.setShadowLayer(2.2f, 0f, 0f, 0x7738C8FF)
+            view.invalidate()
+        }
+        if (view is android.view.ViewGroup) {
+            for (index in 0 until view.childCount) applyFrostText(view.getChildAt(index))
+        }
+    }
+
     private fun attachDialogSnow(dialog: AlertDialog) {
         val decor = dialog.window?.decorView as? android.view.ViewGroup ?: return
+        applyFrostText(decor)
         val snow = SnowfallView(this)
         decor.addView(snow, android.view.ViewGroup.LayoutParams(-1, -1))
     }
