@@ -2,6 +2,10 @@ package ru.screenmirror.sender
 
 import android.app.Notification
 import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONObject
@@ -10,10 +14,35 @@ import java.net.Socket
 import kotlin.concurrent.thread
 
 class PhoneNotificationListener : NotificationListenerService() {
+    private val flushReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            activeNotifications?.forEach { forwardNotification(it) }
+        }
+    }
+    private var flushReceiverRegistered = false
+
     override fun onListenerConnected() {
         super.onListenerConnected()
-        // Send notifications that were already present when access was enabled.
+        val filter = IntentFilter(ACTION_FLUSH_ACTIVE)
+        try {
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(flushReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            else @Suppress("DEPRECATION") registerReceiver(flushReceiver, filter)
+            flushReceiverRegistered = true
+        } catch (_: Exception) {}
+        // Existing notifications are sent now and again when the TV address becomes available.
         activeNotifications?.forEach { forwardNotification(it) }
+    }
+
+    override fun onListenerDisconnected() {
+        if (flushReceiverRegistered) {
+            try { unregisterReceiver(flushReceiver) } catch (_: Exception) {}
+            flushReceiverRegistered = false
+        }
+        super.onListenerDisconnected()
+    }
+
+    companion object {
+        const val ACTION_FLUSH_ACTIVE = "ru.screenmirror.sender.FLUSH_ACTIVE_NOTIFICATIONS"
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
