@@ -134,7 +134,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         root.addView(pausedLayer, FrameLayout.LayoutParams(-1, -1))
         qrView = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(14, 14, 14, 14); background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xFFB8EFFF.toInt(), 0xFF38C8FF.toInt(), 0xFF1263A5.toInt())).apply { setStroke(4, 0xFF38C8FF.toInt()); cornerRadius = 18f } }
         status = TextView(this@MainActivity).apply {
-            text = "DmitryTranslation\nОжидание подключения телефона…"
+            text = "Dmitry Translation\nОжидание подключения телефона…"
             textSize = 16f
             gravity = Gravity.CENTER
             includeFontPadding = false
@@ -345,6 +345,17 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         brandingStatus.text = if (streamActive) "● ПОДКЛЮЧЕНО" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"
     }
 
+    private fun styleCosmicDialog(dialog: AlertDialog) {
+        val density = resources.displayMetrics.density
+        dialog.window?.setBackgroundDrawable(android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xFF153454.toInt(), 0xFF0B1C35.toInt(), 0xFF030916.toInt())
+        ).apply {
+            cornerRadius = 22f * density
+            setStroke((2f * density).toInt(), 0xFF38C8FF.toInt())
+        })
+    }
+
     private fun showQrDialog() {
         (qrView.parent as? android.view.ViewGroup)?.removeView(qrView)
         val density = resources.displayMetrics.density
@@ -361,18 +372,20 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 setPadding(0, (12 * density).toInt(), 0, 0)
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
-        AlertDialog.Builder(this).setTitle("Подключение по QR-коду").setView(content)
+        val dialog = AlertDialog.Builder(this).setTitle("Подключение по QR-коду").setView(content)
             .setPositiveButton("Готово", null).show()
+        styleCosmicDialog(dialog)
     }
 
     private fun showAboutDialog() {
-        AlertDialog.Builder(this).setTitle("О Dmitry Translation")
+        val dialog = AlertDialog.Builder(this).setTitle("О Dmitry Translation")
             .setMessage("Dmitry Translation передаёт изображение и звук с телефона на телевизор по локальной сети.\n\nДля подключения используйте QR-код. Устройства должны находиться в одной сети.")
             .setPositiveButton("Закрыть", null).show()
+        styleCosmicDialog(dialog)
     }
 
     private fun showTvPermissionsInfo() {
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Разрешения Dmitry Translation")
             .setMessage(
                 "На телевизоре приложение работает как приёмник трансляции.\n\n" +
@@ -386,6 +399,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             )
             .setPositiveButton("Понятно", null)
             .show()
+        styleCosmicDialog(dialog)
     }
 
     private fun acquireReceiverWifiLock() {
@@ -433,7 +447,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 val pixels = IntArray(420 * 420)
                 for (y in 0 until 420) for (x in 0 until 420) pixels[y * 420 + x] = if (matrix[x, y]) 0xFF061226.toInt() else 0xFFE7F7FF.toInt()
                 qrView.setImageBitmap(Bitmap.createBitmap(pixels, 420, 420, Bitmap.Config.ARGB_8888))
-                status.text = "DmitryTranslation\nАдрес телевизора: $ip"
+                status.text = "Dmitry Translation\nАдрес телевизора: $ip"
             } catch (e: Exception) { android.util.Log.w("DmitryTranslation", "QR generation failed", e) }
         }
     }
