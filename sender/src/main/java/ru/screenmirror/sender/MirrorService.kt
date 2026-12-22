@@ -165,8 +165,11 @@ class MirrorService : Service() {
             root.addView(view, LinearLayout.LayoutParams(dp(66), dp(64)).apply { rightMargin = dp(4) })
         }
 
-        val head = panelText("✦", 0xFF0B1C35.toInt(), 0xFF56D9FF.toInt(), 0xFF8DE8FF.toInt(), 56).apply {
-            textSize = 21f
+        val head = panelText("", 0xFF0B1C35.toInt(), 0xFF56D9FF.toInt(), 0xFF8DE8FF.toInt(), 48).apply {
+            textSize = 0f
+            gravity = Gravity.CENTER
+            compoundDrawablePadding = 0
+            setCompoundDrawablesWithIntrinsicBounds(null, getDrawable(R.drawable.floating_cast_mark), null, null)
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(4) }
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
@@ -220,8 +223,8 @@ class MirrorService : Service() {
                 root.background = null
                 root.elevation = 0f
                 root.clipToOutline = false
-                head.text = "✦"
-                head.textSize = 20f
+                head.text = ""
+                head.textSize = 0f
                 head.setPadding(0, 0, 0, 0)
                 head.minimumWidth = dp(44)
                 head.minimumHeight = dp(44)
@@ -236,8 +239,8 @@ class MirrorService : Service() {
                 root.background = expandedRootBackground
                 root.elevation = dp(12).toFloat()
                 root.clipToOutline = true
-                head.text = "✦"
-                head.textSize = 21f
+                head.text = ""
+                head.textSize = 0f
                 head.minimumWidth = dp(48)
                 head.minimumHeight = dp(48)
                 head.background = expandedHeadBackground
