@@ -290,7 +290,15 @@ class MirrorService : Service() {
         })
         applyFrostText(root)
         panel = root
-        try { wm?.addView(root, params) } catch (e: Exception) {
+        val snowfall = ru.screenmirror.snow.SnowfallView(this)
+        root.addOnLayoutChangeListener { changed, _, _, _, _, _, _, _, _ ->
+            snowfall.layout(0, 0, changed.width, changed.height)
+        }
+        try {
+            wm?.addView(root, params)
+            root.overlay.add(snowfall)
+            root.post { snowfall.layout(0, 0, root.width, root.height) }
+        } catch (e: Exception) {
             android.util.Log.e("DmitryTranslation", "Overlay unavailable", e)
             panel = null
         }
