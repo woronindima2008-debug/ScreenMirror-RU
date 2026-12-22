@@ -118,12 +118,8 @@ class MainActivity : Activity() {
                     status.text = "Укажите IP или найдите телевизор автоматически"
                     return@emberButton
                 }
-                if (!Settings.canDrawOverlays(this@MainActivity)) {
-                    startActivityForResult(
-                        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")),
-                        overlayRequest
-                    )
-                } else continueToCapture()
+                // Overlay permission controls only the floating control; it must not block screen mirroring.
+                continueToCapture()
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
         status = TextView(this).apply {
             text = "Готово к подключению"
