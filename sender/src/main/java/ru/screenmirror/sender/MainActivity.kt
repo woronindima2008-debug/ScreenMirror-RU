@@ -64,7 +64,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pad = (20 * resources.displayMetrics.density).toInt()
-        fun emberSurface(radius: Float = 18f, fill: Int = 0xEE160A06.toInt()) = android.graphics.drawable.GradientDrawable(
+        fun emberSurface(radius: Float = 18f, fill: Int = 0xEE0B1C35.toInt()) = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             intArrayOf(0xF5153454.toInt(), fill, 0xF5061226.toInt())
         ).apply { cornerRadius = radius * resources.displayMetrics.density; setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFF31C8FF.toInt()) }
@@ -78,7 +78,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(pad, pad, pad, pad)
-            background = emberSurface(24f, 0xEE120905.toInt())
+            background = emberSurface(24f, 0xEE07162C.toInt())
             elevation = 12f
         }
         layout.addView(android.widget.ImageView(this).apply {
