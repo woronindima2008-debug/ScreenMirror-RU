@@ -206,16 +206,16 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            actions.addView(menuButton("Подключение\\nпо QR-коду") { showQrDialog() },
+            actions.addView(menuButton("▦\\nПодключение\\nпо QR-коду") { showQrDialog() },
                 android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
                     rightMargin = (8 * resources.displayMetrics.density).toInt()
                 })
-            actions.addView(menuButton("Настройки") { showTvPermissionsInfo() },
+            actions.addView(menuButton("⚙\\nНастройки") { showTvPermissionsInfo() },
                 android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
                     leftMargin = (4 * resources.displayMetrics.density).toInt()
                     rightMargin = (4 * resources.displayMetrics.density).toInt()
                 })
-            actions.addView(menuButton("О приложении") { showAboutDialog() },
+            actions.addView(menuButton("ⓘ\\nО приложении") { showAboutDialog() },
                 android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
                     leftMargin = (8 * resources.displayMetrics.density).toInt()
                 })
