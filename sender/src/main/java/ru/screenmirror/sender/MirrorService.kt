@@ -131,6 +131,21 @@ class MirrorService : Service() {
             .setSmallIcon(android.R.drawable.ic_menu_view).build()
     }
 
+    private fun applyFrostText(view: View) {
+        if (view is TextView) {
+            view.paint.shader = android.graphics.LinearGradient(
+                0f, 0f, 0f, (view.textSize.coerceAtLeast(12f) * 1.35f),
+                intArrayOf(0xFFFFFFFF.toInt(), 0xFF73DFFF.toInt(), 0xFFEAFBFF.toInt()),
+                null, android.graphics.Shader.TileMode.CLAMP
+            )
+            view.setShadowLayer(2.2f, 0f, 0f, 0x7738C8FF)
+            view.invalidate()
+        }
+        if (view is android.view.ViewGroup) {
+            for (index in 0 until view.childCount) applyFrostText(view.getChildAt(index))
+        }
+    }
+
     private fun createPanel() {
         if (Build.VERSION.SDK_INT < 26 || !Settings.canDrawOverlays(this)) return
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -273,6 +288,7 @@ class MirrorService : Service() {
                 return false
             }
         })
+        applyFrostText(root)
         panel = root
         try { wm?.addView(root, params) } catch (e: Exception) {
             android.util.Log.e("DmitryTranslation", "Overlay unavailable", e)
