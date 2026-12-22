@@ -63,9 +63,15 @@ class PhoneNotificationListener : NotificationListenerService() {
 
         val host = getSharedPreferences("dmitry_translation", Context.MODE_PRIVATE)
             .getString("tv_ip", null) ?: return
+        val appName = try {
+            val appInfo = packageManager.getApplicationInfo(sbn.packageName, 0)
+            packageManager.getApplicationLabel(appInfo).toString()
+        } catch (_: Exception) {
+            sbn.packageName.substringAfterLast('.')
+        }
         val payload = JSONObject()
             .put("id", sbn.key)
-            .put("app", sbn.packageName)
+            .put("app", appName)
             .put("title", title.take(180))
             .put("text", body.take(600))
             .toString()
