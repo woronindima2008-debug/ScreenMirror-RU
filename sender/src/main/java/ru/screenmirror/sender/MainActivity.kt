@@ -198,6 +198,11 @@ class MainActivity : Activity() {
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), panelNotificationPermissionRequest)
             } else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
         }
+        val listenerEnabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")?.contains(packageName) == true
+        addRow("Уведомления на телевизоре", "Разрешите доступ к уведомлениям, чтобы показывать их на ТВ. Удаление на ТВ не удаляет уведомление с телефона.", listenerEnabled, "Открыть настройки") {
+            permissionPanelReturn = true
+            startActivityForResult(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), panelPowerSettingsRequest)
+        }
         addRow("Плавающая кнопка", "Разрешение на отображение поверх других приложений.", overlay, "Включить") {
             startActivityForResult(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), panelOverlaySettingsRequest)
         }
