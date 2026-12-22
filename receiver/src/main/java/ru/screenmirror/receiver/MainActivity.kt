@@ -411,6 +411,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             .setMessage("Dmitry Translation передаёт изображение и звук с телефона на телевизор по локальной сети.\n\nДля подключения используйте QR-код. Устройства должны находиться в одной сети.")
             .setPositiveButton("Закрыть", null).show()
         styleCosmicDialog(dialog)
+        attachDialogSnow(dialog)
     }
 
     private fun showTvPermissionsInfo() {
@@ -429,6 +430,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             .setPositiveButton("Понятно", null)
             .show()
         styleCosmicDialog(dialog)
+        attachDialogSnow(dialog)
     }
 
     private fun acquireReceiverWifiLock() {
