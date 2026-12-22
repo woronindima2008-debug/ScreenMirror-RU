@@ -139,8 +139,14 @@ class MainActivity : Activity() {
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
         }
         root.addView(backdrop, android.widget.FrameLayout.LayoutParams(-1, -1))
-        root.addView(android.view.View(this).apply { setBackgroundColor(0x99000000.toInt()) }, android.widget.FrameLayout.LayoutParams(-1, -1))
-        root.addView(layout, android.widget.FrameLayout.LayoutParams(-1, -1))
+        root.addView(android.view.View(this).apply { setBackgroundColor(0x66000000.toInt()) }, android.widget.FrameLayout.LayoutParams(-1, -1))
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            isVerticalScrollBarEnabled = false
+            addView(layout, ScrollView.LayoutParams(-1, -2))
+        }
+        root.addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
     }
 
