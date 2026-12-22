@@ -56,6 +56,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private var originalPreferredDisplayModeId: Int? = null
     private var requestedDisplayModeId: Int? = null
     private var receiverWifiLock: WifiManager.WifiLock? = null
+    private lateinit var notificationPanel: TvNotificationPanel
+    private var notificationServer: NotificationSocketServer? = null
 
 
     @Volatile private var streamActive = false
@@ -190,11 +192,21 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         pairingPanel = column
         root.addView(column, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { leftMargin = 24; rightMargin = 24 })
         root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { leftMargin = 24; rightMargin = 24; bottomMargin = 52 })
+        notificationPanel = TvNotificationPanel(this)
+        val notificationWidth = (320 * resources.displayMetrics.density).toInt()
+        val notificationHeight = (620 * resources.displayMetrics.density).toInt()
+        root.addView(notificationPanel, FrameLayout.LayoutParams(notificationWidth, notificationHeight, Gravity.START or Gravity.CENTER_VERTICAL).apply {
+            leftMargin = (18 * resources.displayMetrics.density).toInt()
+            topMargin = (18 * resources.displayMetrics.density).toInt()
+            bottomMargin = (18 * resources.displayMetrics.density).toInt()
+        })
         setContentView(root)
         surfaceView.holder.addCallback(this)
         Thread({ listenVideo() }, "screenmirror-video-listener").start()
         Thread({ listenControl() }, "screenmirror-control-listener").start()
         Thread({ listenAudio() }, "screenmirror-audio-listener").start()
+        notificationServer = NotificationSocketServer { item -> runOnUiThread { notificationPanel.accept(item) } }
+        notificationServer?.start()
         registerDiscovery()
     }
 
@@ -567,6 +579,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         alive.set(false)
         synchronized(surfaceLock) { surfaceLock.notifyAll() }
         try { server?.close(); controlServer?.close(); audioServer?.close() } catch (_: Exception) {}
+        notificationServer?.stop()
         try { nsdManager?.unregisterService(registration) } catch (_: Exception) {}
         try { decoder?.stop(); decoder?.release() } catch (_: Exception) {}
         decoder = null
