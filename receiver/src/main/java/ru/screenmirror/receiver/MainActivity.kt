@@ -206,16 +206,16 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            actions.addView(menuButton("▦\\nПодключение\\nпо QR-коду") { showQrDialog() },
+            actions.addView(menuButton("▦\nПодключение\nпо QR-коду") { showQrDialog() },
                 android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
                     rightMargin = (8 * resources.displayMetrics.density).toInt()
                 })
-            actions.addView(menuButton("⚙\\nНастройки") { showTvPermissionsInfo() },
+            actions.addView(menuButton("⚙\nНастройки") { showTvPermissionsInfo() },
                 android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
                     leftMargin = (4 * resources.displayMetrics.density).toInt()
                     rightMargin = (4 * resources.displayMetrics.density).toInt()
                 })
-            actions.addView(menuButton("ⓘ\\nО приложении") { showAboutDialog() },
+            actions.addView(menuButton("ⓘ\nО приложении") { showAboutDialog() },
                 android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
                     leftMargin = (8 * resources.displayMetrics.density).toInt()
                 })
@@ -279,6 +279,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 gravity = Gravity.CENTER
                 setTextColor(0xFFE7F7FF.toInt())
                 setTypeface(null, android.graphics.Typeface.BOLD)
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(TextView(this@MainActivity).apply {
+                text = "Создатель приложения — Дмитрий Воронин"
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTextColor(0xFF8DE8FF.toInt())
+                setPadding(0, (5 * density).toInt(), 0, (8 * density).toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
             addView(TextView(this@MainActivity).apply {
                 text = "Трансляция экрана"
@@ -360,7 +367,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     private fun showAboutDialog() {
         AlertDialog.Builder(this).setTitle("О Dmitry Translation")
-            .setMessage("Dmitry Translation передаёт изображение и звук с телефона на телевизор по локальной сети.\\n\\nДля подключения используйте QR-код. Устройства должны находиться в одной сети.")
+            .setMessage("Dmitry Translation передаёт изображение и звук с телефона на телевизор по локальной сети.\n\nДля подключения используйте QR-код. Устройства должны находиться в одной сети.")
             .setPositiveButton("Закрыть", null).show()
     }
 
@@ -547,8 +554,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         val input = DataInputStream(s.getInputStream())
                         while (alive.get()) {
                             when (input.readInt()) {
-                                2 -> { audioEnabled = true; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\\nЗвук включён" } }
-                                3 -> { audioEnabled = false; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\\nЗвук выключен" } }
+                                2 -> { audioEnabled = true; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\nЗвук включён" } }
+                                3 -> { audioEnabled = false; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\nЗвук выключен" } }
                                 4 -> { videoPaused = false; runOnUiThread { if (activityVisible) { pausedLayer.visibility = View.GONE; status.visibility = View.GONE } } }
                                 5 -> { videoPaused = true; runOnUiThread { if (activityVisible) { pausedLayer.visibility = View.VISIBLE; status.visibility = View.GONE } } }
                             }
