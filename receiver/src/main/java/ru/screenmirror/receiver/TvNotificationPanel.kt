@@ -15,6 +15,9 @@ class TvNotificationPanel(context: Context) : LinearLayout(context) {
     private var streaming = false
     private val list = LinearLayout(context)
     private val empty = TextView(context)
+    private val deleteButtons = LinkedHashMap<String, Button>()
+    private lateinit var clearButton: Button
+    private var focusedNotificationId: String? = null
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     init {
@@ -34,12 +37,18 @@ class TvNotificationPanel(context: Context) : LinearLayout(context) {
             typeface = Typeface.DEFAULT_BOLD
         }
         addView(header, LayoutParams(-1, -2))
-        val clear = Button(context).apply {
+        clearButton = Button(context).apply {
             text = "Очистить все"
             isAllCaps = false
-            setOnClickListener { items.clear(); render() }
+            isFocusable = true
+            setOnClickListener {
+                items.clear()
+                focusedNotificationId = null
+                render()
+                requestFocus()
+            }
         }
-        addView(clear, LayoutParams(-1, -2))
+        addView(clearButton, LayoutParams(-1, -2))
         empty.apply {
             text = "Новых уведомлений пока нет"
             textSize = 13f
@@ -69,6 +78,7 @@ class TvNotificationPanel(context: Context) : LinearLayout(context) {
 
     private fun render() {
         list.removeAllViews()
+        deleteButtons.clear()
         empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         visibility = if (streaming) View.VISIBLE else View.GONE
         items.values.toList().asReversed().forEach { item ->
@@ -93,12 +103,24 @@ class TvNotificationPanel(context: Context) : LinearLayout(context) {
                 textSize = 12f
                 maxLines = 4
             })
-            card.addView(Button(context).apply {
+            val delete = Button(context).apply {
                 text = "Удалить"
                 isAllCaps = false
-                setOnClickListener { items.remove(item.id); render() }
-            })
+                isFocusable = true
+                setOnFocusChangeListener { _, hasFocus ->
+                    if (hasFocus) focusedNotificationId = item.id
+                }
+                setOnClickListener {
+                    items.remove(item.id)
+                    focusedNotificationId = null
+                    render()
+                    (deleteButtons.values.firstOrNull() ?: clearButton).requestFocus()
+                }
+            }
+            deleteButtons[item.id] = delete
+            card.addView(delete)
             list.addView(card, LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
+        focusedNotificationId?.let { deleteButtons[it]?.requestFocus() }
     }
 }
