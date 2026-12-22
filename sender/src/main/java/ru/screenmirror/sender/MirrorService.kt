@@ -71,6 +71,8 @@ class MirrorService : Service() {
         acquireStreamingLocks()
         val ip = intent?.getStringExtra("ip") ?: run { releaseStreamingLocks(); stopSelf(startId); return START_NOT_STICKY }
         getSharedPreferences("dmitry_translation", MODE_PRIVATE).edit().putString("tv_ip", ip).apply()
+        // The notification listener may have connected before the TV address was known.
+        sendBroadcast(Intent(PhoneNotificationListener.ACTION_FLUSH_ACTIVE).setPackage(packageName))
         val resultCode = intent.getIntExtra("resultCode", 0)
         val data = projectionIntent(intent)
         if (data == null) { releaseStreamingLocks(); stopSelf(startId); return START_NOT_STICKY }
