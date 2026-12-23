@@ -209,21 +209,21 @@ class MirrorService : Service() {
         }
         val expandedRootBackground = root.background
         val expandedHeadBackground = head.background
-        val sound = panelText(panelLabel("◖  Звук", "Включить"), 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
-        val picture = panelText(panelLabel("▧  Изображение", "Включить"), 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt()).apply { textSize = 10f }
+        val sound = panelText(panelLabel("◖  Звук", "Выключить"), 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
+        val picture = panelText(panelLabel("▧  Изображение", "Выключить"), 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt()).apply { textSize = 10f }
         val finish = panelText(panelLabel("■", "Остановить"), 0xFF102947.toInt(), 0xFF38C8FF.toInt(), 0xFFE7F7FF.toInt()).apply {
             layoutParams = LinearLayout.LayoutParams(dp(66), dp(64))
         }
         sound.setOnClickListener {
             audioEnabled = !audioEnabled
-            sound.text = panelLabel("◖  Звук", if (audioEnabled) "Включить" else "Выключить")
+            sound.text = panelLabel("◖  Звук", if (audioEnabled) "Выключить" else "Включить")
             actionBackground(sound, if (audioEnabled) 0x99060912.toInt() else 0xAA210B0A.toInt(),
                 if (audioEnabled) 0xFF37BFFF.toInt() else 0xFFFF6B7A.toInt())
             sendControl(if (audioEnabled) 2 else 3)
         }
         picture.setOnClickListener {
             videoEnabled = !videoEnabled
-            picture.text = panelLabel("▧  Изображение", if (videoEnabled) "Включить" else "Выключить")
+            picture.text = panelLabel("▧  Изображение", if (videoEnabled) "Выключить" else "Включить")
             actionBackground(picture, if (videoEnabled) 0x99060912.toInt() else 0xAA210B0A.toInt(),
                 if (videoEnabled) 0xFF37BFFF.toInt() else 0xFFFF6B7A.toInt())
             sendControl(if (videoEnabled) 4 else 5)
