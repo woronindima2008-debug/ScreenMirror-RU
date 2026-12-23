@@ -404,8 +404,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             setPadding((8 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (4 * density).toInt())
             background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 18 * density
-                setColor(0x99030D1D.toInt())
-                setStroke((1 * density).toInt(), 0x8838C8FF.toInt())
+                setColor(0xDD10171C.toInt())
+                setStroke((1 * density).toInt(), 0xFF69757B.toInt())
             }
         }
         tvClock = MetroNixieClockView(this).apply {

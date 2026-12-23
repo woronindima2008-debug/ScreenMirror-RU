@@ -92,7 +92,7 @@ class MetroNixieClockView(context: Context) : View(context) {
         canvas.drawText("METRO  •  CHRONOMETER  /  DMT-2033", 25f, 15f, paint)
 
         // Six Nixie tubes, separated by two glowing colon lamps.
-        var x = 39f
+        var x = 22f
         for (character in timeText) {
             if (character == ':') {
                 paint.shader = RadialGradient(x + 5f, 43f, 8f,
