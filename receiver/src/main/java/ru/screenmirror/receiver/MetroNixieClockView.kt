@@ -135,7 +135,9 @@ class MetroNixieClockView(context: Context) : View(context) {
             textPaint.textAlign = Paint.Align.CENTER
             textPaint.color = 0xFFFFA34B.toInt()
             textPaint.setShadowLayer(13f, 0f, 0f, 0xFFFF6B20.toInt())
-            val baseline = 54f - (textPaint.ascent() + textPaint.descent()) / 2f
+            // Center the glyph inside the actual glass tube (21f..66f), not near its lower edge.
+            val tubeCenterY = (21f + 66f) / 2f
+            val baseline = tubeCenterY - (textPaint.ascent() + textPaint.descent()) / 2f
             canvas.drawText(character.toString(), x + 16.5f, baseline, textPaint)
             textPaint.clearShadowLayer()
 
