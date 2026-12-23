@@ -707,11 +707,12 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             val screenWidth = rootLayout.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
             val screenHeight = rootLayout.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
             val density = resources.displayMetrics.density
-            val leftInset = (250 * density).toInt()
-            val rightInset = (202 * density).toInt()
-            val verticalInset = (24 * density).toInt()
+            // Keep the video flush with the top and bottom edges. Preserve its native aspect ratio.
+            // Slightly reduce the side rails while leaving room for the TV status panels.
+            val leftInset = (220 * density).toInt()
+            val rightInset = (172 * density).toInt()
             val usableWidth = (screenWidth - leftInset - rightInset).coerceAtLeast(2)
-            val usableHeight = (screenHeight - verticalInset * 2).coerceAtLeast(2)
+            val usableHeight = screenHeight.coerceAtLeast(2)
             val scale = minOf(
                 usableWidth.toFloat() / videoWidth.toFloat(),
                 usableHeight.toFloat() / videoHeight.toFloat()
@@ -722,8 +723,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER).apply {
                 leftMargin = leftInset
                 rightMargin = rightInset
-                topMargin = verticalInset
-                bottomMargin = verticalInset
+                topMargin = 0
+                bottomMargin = 0
             }
         }
         // Avoid posting to, then blocking, the main thread when a TV layout change triggers this method.
@@ -830,18 +831,29 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                     // The sender's monotonic encoder PTS shares the audio capture timeline.
                     val presentationTimeUs = input.readLong()
                     val packet = readPacket(input)
-                    val ix = codec.dequeueInputBuffer(10000)
-                    if (ix >= 0) {
-                        val buffer = codec.getInputBuffer(ix) ?: throw IllegalStateException("Видеодекодер недоступен")
-                        buffer.clear()
-                        require(packet.size <= buffer.remaining())
-                        buffer.put(packet)
-                        codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)
-                    }
-                    var out = codec.dequeueOutputBuffer(info, 0)
-                    while (out >= 0) {
-                        codec.releaseOutputBuffer(out, !videoPaused)
-                        out = codec.dequeueOutputBuffer(info, 0)
+                    // Never discard a received H.264 packet just because the decoder's input
+                    // queue is temporarily full. Drain decoded output and retry this same packet.
+                    var packetQueued = false
+                    while (alive.get() && !socket.isClosed && !packetQueued) {
+                        val ix = codec.dequeueInputBuffer(10_000)
+                        if (ix >= 0) {
+                            val buffer = codec.getInputBuffer(ix) ?: throw IllegalStateException("Видеодекодер недоступен")
+                            buffer.clear()
+                            require(packet.size <= buffer.remaining())
+                            buffer.put(packet)
+                            codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)
+                            packetQueued = true
+                        }
+                        var out = codec.dequeueOutputBuffer(info, 10_000)
+                        while (out >= 0) {
+                            if (videoPaused) {
+                                codec.releaseOutputBuffer(out, false)
+                            } else {
+                                // Use the encoder's monotonic PTS to present frames at their intended time.
+                                codec.releaseOutputBuffer(out, info.presentationTimeUs * 1000L)
+                            }
+                            out = codec.dequeueOutputBuffer(info, 0)
+                        }
                     }
                 }
             } catch (e: Exception) {
