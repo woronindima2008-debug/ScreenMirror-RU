@@ -1,4 +1,5 @@
 name: Android APK
+# Final combined APK build after source guardrails and Kotlin compilation passed.
 
 on:
   push:
