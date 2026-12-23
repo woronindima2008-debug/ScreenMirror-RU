@@ -56,6 +56,7 @@ if module == "receiver":
         top_font = ImageFont.truetype(font_bold, 168)
         bottom_font = ImageFont.truetype(font_bold, 132)
     except OSError:
+        font_bold = None
         top_font = ImageFont.load_default()
         bottom_font = ImageFont.load_default()
 
