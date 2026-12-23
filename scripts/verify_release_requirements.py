@@ -135,7 +135,8 @@ for module in ("sender", "receiver"):
 
 require("attachDialogSnow(dialog)" in tv,
         "TV dialogs must attach decorative snowfall")
-require("sideBandWidthDp = if (streamActive) 202 else 0" in tv,
+require("sideBandWidthDp = if (streamActive && !cinemaMode) 202 else 0" in tv and
+        "snowfallView.visibility = if (streamActive && cinemaMode) View.GONE else View.VISIBLE" in tv,
         "TV stream snowfall must remain confined to side bands")
 require("params.leftMargin = sideInset" in tv and "params.rightMargin = sideInset" in tv,
         "TV live video must preserve the central unobstructed area")
