@@ -21,7 +21,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ScrollView
 import com.google.zxing.integration.android.IntentIntegrator
-import com.journeyapps.barcodescanner.CaptureActivity
+
 import ru.screenmirror.snow.SnowfallView
 
 class MainActivity : Activity() {
@@ -230,7 +230,7 @@ class MainActivity : Activity() {
         try {
             // Explicitly use the scanner bundled in JourneyApps; never delegate to an external ZXing app.
             IntentIntegrator(this)
-                .setCaptureActivity(CaptureActivity::class.java)
+                .setCaptureActivity(DmitryQrCaptureActivity::class.java)
                 .setDesiredBarcodeFormats(listOf("QR_CODE"))
                 .setPrompt("Наведите камеру на QR-код телевизора")
                 .setBeepEnabled(false)
