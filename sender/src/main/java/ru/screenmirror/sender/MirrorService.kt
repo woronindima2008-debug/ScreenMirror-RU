@@ -330,7 +330,8 @@ class MirrorService : Service() {
         }
     }
 
-    private fun sendControl(command: Int) {        thread {
+    private fun sendControl(command: Int) {
+        thread {
             try { synchronized(this) { controlSocket?.getOutputStream()?.let { DataOutputStream(it).apply { writeInt(command); flush() } } } }
             catch (e: Exception) { android.util.Log.w("DmitryTranslation", "Control channel error", e) }
         }
