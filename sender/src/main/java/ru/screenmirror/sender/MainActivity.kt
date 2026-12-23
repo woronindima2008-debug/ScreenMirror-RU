@@ -238,7 +238,7 @@ class MainActivity : Activity() {
                 .initiateScan()
         } catch (e: Exception) {
             pendingQrLaunch = false
-            android.util.Log.e("DmitryTranslation", "Embedded QR scanner could not be launched", e)
+            android.util.Log.e("DmitryTranslation", "QR scanner unavailable: embedded scanner launch failed", e)
             status.text = "Не удалось открыть камеру. Проверьте разрешение и повторите попытку."
         }
     }
