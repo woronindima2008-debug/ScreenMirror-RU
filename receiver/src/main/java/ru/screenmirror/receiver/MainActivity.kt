@@ -99,8 +99,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         activityVisible = true
         if (streamActive) {
             // Never place decorative artwork behind a live stream.
-            backgroundView.visibility = View.GONE
-            backgroundShade.visibility = View.GONE
+            backgroundView.visibility = View.VISIBLE
+            backgroundShade.visibility = View.VISIBLE
             surfaceView.visibility = View.VISIBLE
             pairingPanel.visibility = View.GONE
             status.visibility = View.GONE
@@ -228,6 +228,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 setTextColor(0xFFE7F7FF.toInt())
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setShadowLayer(14f, 0f, 0f, 0xFF38C8FF.toInt())
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(TextView(this@MainActivity).apply {
+                text = "Создатель приложения — Дмитрий Воронин"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(0xFF8DE8FF.toInt())
+                setPadding(0, (2 * resources.displayMetrics.density).toInt(), 0, (10 * resources.displayMetrics.density).toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
             addView(TextView(this@MainActivity).apply {
                 text = "Трансляция экрана и звука"
@@ -554,7 +561,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             try {
                 val matrix = MultiFormatWriter().encode("screenmirror://$ip:8988", BarcodeFormat.QR_CODE, 420, 420)
                 val pixels = IntArray(420 * 420)
-                for (y in 0 until 420) for (x in 0 until 420) pixels[y * 420 + x] = if (matrix[x, y]) 0xFF061226.toInt() else 0xFFE7F7FF.toInt()
+                for (y in 0 until 420) for (x in 0 until 420) pixels[y * 420 + x] = if (matrix[x, y]) 0xFF061A32.toInt() else 0xFFB8EFFF.toInt()
                 qrView.setImageBitmap(Bitmap.createBitmap(pixels, 420, 420, Bitmap.Config.ARGB_8888))
                 status.text = "Dmitry Translation\nАдрес телевизора: $ip"
             } catch (e: Exception) { android.util.Log.w("DmitryTranslation", "QR generation failed", e) }
@@ -737,8 +744,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 streamActive = true
                 runOnUiThread {
                     updateStreamingChrome()
-                    backgroundView.visibility = View.GONE
-                    backgroundShade.visibility = View.GONE
+                    backgroundView.visibility = View.VISIBLE
+                    backgroundShade.visibility = View.VISIBLE
                     surfaceView.visibility = View.VISIBLE
                     if (activityVisible) { pairingPanel.visibility = View.GONE; status.visibility = View.GONE }
                 }
