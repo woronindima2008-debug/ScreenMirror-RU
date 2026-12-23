@@ -86,6 +86,13 @@ require("TYPE_APPLICATION_OVERLAY" in service and "FLAG_NOT_FOCUSABLE" in servic
         "Floating panel overlay behavior changed")
 require("root.overlay.add(snowfall)" in service,
         "Floating panel must retain decorative snowfall without replacing its controls")
+require("isFocusable = true" in phone and "setOnFocusChangeListener" in phone and
+        "applyFocus(focused)" in phone,
+        "Phone controls must expose a visible focus state when used with a TV remote")
+require("openSystemSettings(intent" in phone and "intent.resolveActivity(packageManager)" in phone,
+        "Unsupported system settings must not crash the sender app")
+require("FEATURE_CAMERA_ANY" in phone and "QR scanner unavailable" in phone,
+        "QR scanning must fail safely on devices without a camera")
 
 require("SnowfallView(this)" in tv and "applyFrostText(root)" in tv,
         "TV main screen must include snowfall and frost typography")
@@ -104,6 +111,11 @@ require("Создатель приложения — Дмитрий Ворони
 require("setOnFocusChangeListener" in tv and "applyFocusStyle(focused)" in tv and
         "firstAction?.requestFocus()" in tv,
         "TV main-menu buttons must show a visible D-pad focus state and initial selection")
+sender_gradle = read("sender/build.gradle.kts")
+receiver_gradle = read("receiver/build.gradle.kts")
+require('applicationId = "ru.screenmirror.sender"' in sender_gradle and
+        'applicationId = "ru.screenmirror.receiver"' in receiver_gradle,
+        "Phone and TV APK package identities must remain distinct")
 require("isFocusableInTouchMode = false" in tv and "isFocusable = true" in tv,
         "TV menu controls must be reachable by D-pad without touch mode")
 require("snow.isFocusable = false" in tv or "isFocusable = false" in snow_sender,
