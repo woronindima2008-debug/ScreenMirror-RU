@@ -444,6 +444,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         val showCinemaChrome = visible && !cinemaMode
         if (::tvStatusStrip.isInitialized) tvStatusStrip.visibility = if (streamActive && cinemaMode) View.GONE else View.VISIBLE
         snowfallView.sideBandWidthDp = if (streamActive && !cinemaMode) 202 else 0
+        snowfallView.visibility = if (streamActive && cinemaMode) View.GONE else View.VISIBLE
         notificationPanel.setStreaming(showCinemaChrome)
         brandingPanel.visibility = if (showCinemaChrome) View.VISIBLE else View.GONE
         brandingStatus.text = if (streamActive) "● ПОДКЛЮЧЕНО" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"
@@ -767,6 +768,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             server = ServerSocket(8988)
             while (alive.get()) {
                 val client = server!!.accept().apply { keepAlive = true; tcpNoDelay = true }
+                cinemaMode = false
                 streamActive = true
                 runOnUiThread {
                     updateStreamingChrome()
@@ -839,6 +841,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 }
             } finally {
                 streamActive = false
+                cinemaMode = false
                 runOnUiThread { updateStreamingChrome(); restorePreferredDisplayMode() }
                 try { codec?.stop() } catch (_: Exception) {}
                 try { codec?.release() } catch (_: Exception) {}
