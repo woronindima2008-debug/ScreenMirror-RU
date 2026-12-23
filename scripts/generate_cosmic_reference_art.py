@@ -34,12 +34,19 @@ if min(photo.size) < 900:
     raise SystemExit(f"Approved background photo is unexpectedly small: {photo.size}")
 if module == "sender":
     canvas_size = (1440, 2560)
-    focal_x = 0.64 if photo.width > photo.height else 0.5
-    fit = ImageOps.fit(photo, canvas_size, method=Image.Resampling.LANCZOS, centering=(focal_x, 0.5))
 else:
     canvas_size = (1920, 1080)
-    fit = ImageOps.fit(photo, canvas_size, method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
-background = fit.filter(ImageFilter.UnsharpMask(radius=1.2, percent=105, threshold=3))
+
+# Fill the canvas with a softly blurred, proportion-preserving crop, then place
+# the complete original photograph on top using CONTAIN. This avoids stretching
+# and keeps the full uploaded composition visible on both portrait and TV screens.
+cover = ImageOps.fit(photo, canvas_size, method=Image.Resampling.LANCZOS)
+background = cover.filter(ImageFilter.GaussianBlur(radius=28))
+foreground = ImageOps.contain(photo, canvas_size, method=Image.Resampling.LANCZOS)
+x = (canvas_size[0] - foreground.width) // 2
+y = (canvas_size[1] - foreground.height) // 2
+background.paste(foreground, (x, y))
+background = background.filter(ImageFilter.UnsharpMask(radius=1.2, percent=105, threshold=3))
 background.save(out / "cosmic_photo_background.png", format="PNG", optimize=True)
 
 # A darker photographic variant keeps connection dialogs and QR content readable.
