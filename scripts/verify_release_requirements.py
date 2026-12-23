@@ -98,16 +98,16 @@ require("SnowfallView(this)" in tv and "applyFrostText(root)" in tv,
         "TV main screen must include snowfall and frost typography")
 
 # The photo artwork must be generated from the exact approved reference, not replaced by a blue gradient.
-require("ImageIO.read(referenceImage)" in sender_gradle and
-        "cosmic_photo_background.png" in sender_gradle and
-        "launcher_icon_art.png" in sender_gradle,
+require("ImageIO.read(referenceImage)" in read("sender/build.gradle.kts") and
+        "cosmic_photo_background.png" in read("sender/build.gradle.kts") and
+        "launcher_icon_art.png" in read("sender/build.gradle.kts"),
         "Phone artwork must be cropped from the approved menu reference")
-require("ImageIO.read(referenceImage)" in receiver_gradle and
-        "cosmic_photo_background.png" in receiver_gradle and
-        "connection_photo_background.png" in receiver_gradle and
-        "tv_banner_art.png" in receiver_gradle and
-        "tv_banner_background.png" in receiver_gradle and
-        "tv_banner_wordmark_art.png" in receiver_gradle,
+require("ImageIO.read(referenceImage)" in read("receiver/build.gradle.kts") and
+        "cosmic_photo_background.png" in read("receiver/build.gradle.kts") and
+        "connection_photo_background.png" in read("receiver/build.gradle.kts") and
+        "tv_banner_art.png" in read("receiver/build.gradle.kts") and
+        "tv_banner_background.png" in read("receiver/build.gradle.kts") and
+        "tv_banner_wordmark_art.png" in read("receiver/build.gradle.kts"),
         "TV artwork and frost wordmark must be generated from the approved menu reference")
 require("R.drawable.cosmic_photo_background" in phone and
         "R.drawable.cosmic_photo_background" in tv,
