@@ -482,7 +482,8 @@ class MirrorService : Service() {
             audioEncoder = codec
             val out = DataOutputStream(audioSocket!!.getOutputStream())
             record.startRecording()
-            val pcm = ByteArray(min)
+            // Feed AAC in ~21 ms stereo chunks instead of waiting for a large AudioRecord buffer.
+            val pcm = ByteArray(4096)
             val info = MediaCodec.BufferInfo()
             var inputPtsUs = System.nanoTime() / 1000L
 
