@@ -15,26 +15,30 @@ source = Image.open(source_path).convert("RGBA")
 out = output_path
 out.mkdir(parents=True, exist_ok=True)
 
-def crop(name, x, y, width, height):
+def crop(name, x, y, width, height, output_size=None):
     if min(x, y, width, height) < 0 or x + width > source.width or y + height > source.height:
         raise ValueError(f"Crop for {name} is outside reference image ({source.width}x{source.height})")
-    source.crop((x, y, x + width, y + height)).save(out / name, format="PNG")
+    image = source.crop((x, y, x + width, y + height))
+    if output_size:
+        # Keep the approved composition but provide enough pixels for modern TV panels.
+        image = image.resize(output_size, Image.Resampling.LANCZOS)
+    image.save(out / name, format="PNG")
 
-crop("cosmic_photo_background.png", 20, 434, 430, 268)
-crop("connection_photo_background.png", 20, 756, 430, 248)
-crop("launcher_icon_art.png", 96, 66, 190, 190)
+crop("cosmic_photo_background.png", 20, 434, 430, 268, (1720, 1072))
+crop("connection_photo_background.png", 20, 756, 430, 248, (1720, 992))
+crop("launcher_icon_art.png", 96, 66, 190, 190, (760, 760))
 if module == "receiver":
-    crop("tv_banner_art.png", 96, 66, 190, 190)
-    source.crop((20, 447, 450, 689)).resize((320, 180), Image.Resampling.LANCZOS).convert("RGB").save(out / "tv_banner_background.png")
+    crop("tv_banner_art.png", 96, 66, 190, 190, (760, 760))
+    source.crop((20, 447, 450, 689)).resize((1280, 720), Image.Resampling.LANCZOS).convert("RGB").save(out / "tv_banner_background.png")
 
-    wordmark = Image.new("RGBA", (320, 180), (0, 0, 0, 0))
+    wordmark = Image.new("RGBA", (1280, 720), (0, 0, 0, 0))
     draw = ImageDraw.Draw(wordmark)
     font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    font_top = ImageFont.truetype(font_path, 27)
-    font_bottom = ImageFont.truetype(font_path, 21)
+    font_top = ImageFont.truetype(font_path, 108)
+    font_bottom = ImageFont.truetype(font_path, 84)
     # Subtle cyan shadow, icy gradient lettering, and frost highlights directly on glyph edges.
-    for text, xy, font in (("Dmitry", (132, 53), font_top), ("Translation", (132, 91), font_bottom)):
-        draw.text((xy[0] + 2, xy[1] + 2), text, font=font, fill=(56, 200, 255, 110), stroke_width=1, stroke_fill=(56, 200, 255, 100))
+    for text, xy, font in (("Dmitry", (528, 212), font_top), ("Translation", (528, 364), font_bottom)):
+        draw.text((xy[0] + 8, xy[1] + 8), text, font=font, fill=(56, 200, 255, 110), stroke_width=4, stroke_fill=(56, 200, 255, 100))
         mask = Image.new("L", wordmark.size, 0)
         ImageDraw.Draw(mask).text(xy, text, font=font, fill=255)
         bbox = mask.getbbox()
