@@ -44,7 +44,11 @@ for module in ("sender", "receiver"):
         if app is not None:
             require(app.get(ANDROID + "label") == "Dmitry Translation",
                     f"{module}: application label changed")
-        activity = manifest.find("./application/activity")
+        activities = manifest.findall("./application/activity")
+        activity = next((candidate for candidate in activities
+                         if any(e.get(ANDROID + "name") == "android.intent.category.LAUNCHER"
+                                for intent_filter in candidate.findall("intent-filter")
+                                for e in intent_filter.findall("category"))), None)
         require(activity is not None, f"{module}: launcher activity missing")
         if activity is not None:
             cats = [e.get(ANDROID + "name") for f in activity.findall("intent-filter")
