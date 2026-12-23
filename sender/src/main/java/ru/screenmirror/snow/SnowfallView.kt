@@ -7,10 +7,8 @@ import android.view.View
 import kotlin.random.Random
 
 /**
- * Very low-cost decorative snowfall.
- * A fixed pool of ten dots is drawn at at most 12 fps. The view is never
- * clickable, focusable or accessible, so it cannot take D-pad focus.
- * During mirroring the dots are restricted to the side bands.
+ * Lightweight decorative snowfall. Flakes are non-interactive and never take
+ * focus. During mirroring they remain inside the reserved side bands.
  */
 class SnowfallView(context: Context) : View(context) {
     private data class Flake(
@@ -27,14 +25,16 @@ class SnowfallView(context: Context) : View(context) {
         Flake(
             random.nextFloat(),
             random.nextFloat(),
-            (1.0f + random.nextFloat() * 0.8f) * density,
-            (14f + random.nextFloat() * 18f) * density,
+            (2.0f + random.nextFloat() * 1.0f) * density,
+            (18f + random.nextFloat() * 18f) * density,
             (-2f + random.nextFloat() * 4f) * density
         )
     }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xAADDF7FF.toInt()
-        style = Paint.Style.FILL
+        style = Paint.Style.STROKE
+        strokeWidth = 0.85f * density
+        strokeCap = Paint.Cap.ROUND
     }
     private var previousFrame = 0L
     private var initialized = false
@@ -89,12 +89,21 @@ class SnowfallView(context: Context) : View(context) {
                 if (flake.x < 0f) flake.x = width.toFloat()
                 if (flake.x > width) flake.x = 0f
             }
-            canvas.drawCircle(flake.x, flake.y, flake.radius, paint)
+
+            val r = flake.radius
+            canvas.save()
+            canvas.rotate((flake.x + flake.y) % 60f, flake.x, flake.y)
+            // Three intersecting axes form a crisp six-armed snowflake.
+            canvas.drawLine(flake.x - r, flake.y, flake.x + r, flake.y, paint)
+            canvas.drawLine(flake.x - r * 0.5f, flake.y - r * 0.866f,
+                flake.x + r * 0.5f, flake.y + r * 0.866f, paint)
+            canvas.drawLine(flake.x - r * 0.5f, flake.y + r * 0.866f,
+                flake.x + r * 0.5f, flake.y - r * 0.866f, paint)
+            canvas.restore()
         }
 
-        // No animation work while detached or hidden.
         if (isAttachedToWindow && visibility == VISIBLE && windowVisibility == VISIBLE) {
-            postInvalidateDelayed(83L)
+            postInvalidateDelayed(66L)
         }
     }
 }
