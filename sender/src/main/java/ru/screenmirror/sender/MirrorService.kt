@@ -568,7 +568,14 @@ class MirrorService : Service() {
     }
     private fun createBestEncoder(sourceWidth: Int, sourceHeight: Int, refreshRate: Float): Pair<MediaCodec, Pair<Int, Int>> {
         val codecList = MediaCodecList(MediaCodecList.REGULAR_CODECS)
-        // Automatically step down only when the phone encoder cannot sustain a higher mode.
+        // Prefer a hardware AVC encoder. A software encoder can advertise the same
+        // dimensions but may struggle to preserve fine UI text in real time.
+        val avcEncoders = codecList.codecInfos
+            .filter { info -> info.isEncoder && info.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) } }
+            .sortedBy { info ->
+                if (Build.VERSION.SDK_INT >= 29 && info.isHardwareAccelerated) 0 else 1
+            }
+        // Automatically step down only when no available encoder supports a higher mode.
         val bounds = listOf(1920 to 1080, 1600 to 900, 1280 to 720, 960 to 540, 640 to 360)
         val fpsOptions = if (refreshRate >= 55f) listOf(60, 30) else listOf(30)
         for ((maxW, maxH) in bounds) {
@@ -576,37 +583,38 @@ class MirrorService : Service() {
             val width = ((sourceWidth * scale).toInt() / 2) * 2
             val height = ((sourceHeight * scale).toInt() / 2) * 2
             for (fps in fpsOptions) {
-                val info = codecList.codecInfos.firstOrNull { codecInfo ->
-                    codecInfo.isEncoder && codecInfo.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) } &&
-                        try {
-                            codecInfo.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
-                                .videoCapabilities.areSizeAndRateSupported(width, height, fps.toDouble())
-                        } catch (_: Exception) { false }
-                } ?: continue
-                val pixels = width.toLong() * height
-                val bitrate = when {
-                    pixels >= 1920L * 1080L -> 10_000_000
-                    pixels >= 1600L * 900L -> 7_500_000
-                    pixels >= 1280L * 720L -> 5_000_000
-                    pixels >= 960L * 540L -> 3_000_000
-                    else -> 2_000_000
+                for (info in avcEncoders) {
+                    val capabilities = try {
+                        info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
+                    } catch (_: Exception) { continue }
+                    if (!capabilities.videoCapabilities.areSizeAndRateSupported(width, height, fps.toDouble())) continue
+                    val pixels = width.toLong() * height
+                    val bitrate = when {
+                        pixels >= 1920L * 1080L -> 10_000_000
+                        pixels >= 1600L * 900L -> 7_500_000
+                        pixels >= 1280L * 720L -> 5_000_000
+                        pixels >= 960L * 540L -> 3_000_000
+                        else -> 2_000_000
+                    }
+                    val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
+                        setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+                        setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+                        setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+                        setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+                        if (capabilities.encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)) {
+                            setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
+                        }
+                        if (Build.VERSION.SDK_INT >= 29) setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
+                    }
+                    val codec = try {
+                        MediaCodec.createByCodecName(info.name).apply { configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) }
+                    } catch (e: Exception) {
+                        android.util.Log.w("DmitryTranslation", "Encoder ${info.name} rejected ${width}x${height}@${fps}", e)
+                        continue
+                    }
+                    android.util.Log.i("DmitryTranslation", "Selected AVC encoder=${info.name}, hardware=${Build.VERSION.SDK_INT >= 29 && info.isHardwareAccelerated}, mode=${width}x${height}@${fps}, bitrate=${bitrate}")
+                    return codec to (width to height)
                 }
-                val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
-                    setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-                    setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
-                    setInteger(MediaFormat.KEY_FRAME_RATE, fps)
-                    setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
-                    if (Build.VERSION.SDK_INT >= 29) setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
-                    // Keep the encoder configuration from the earlier smooth-streaming build.
-                    // Decoder-side low-latency mode is enabled on the TV where supported.
-                }
-                val codec = try {
-                    MediaCodec.createByCodecName(info.name).apply { configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) }
-                } catch (e: Exception) {
-                    android.util.Log.w("DmitryTranslation", "Encoder rejected ${width}x${height}@${fps}", e)
-                    continue
-                }
-                return codec to (width to height)
             }
         }
         throw IllegalStateException("Телефон не нашёл аппаратный H.264-режим для трансляции")
