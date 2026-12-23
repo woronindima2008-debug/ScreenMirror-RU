@@ -101,13 +101,14 @@ require("openSystemSettings(intent" in phone and "intent.resolveActivity(package
 require("FEATURE_CAMERA_ANY" in phone and "QR scanner unavailable" in phone,
         "QR scanning must fail safely on devices without a camera")
 require("IntentIntegrator(this)" in phone and
-        ".setCaptureActivity(CaptureActivity::class.java)" in phone and
-        "import com.journeyapps.barcodescanner.CaptureActivity" in phone and
+        ".setCaptureActivity(DmitryQrCaptureActivity::class.java)" in phone and
         "pendingQrLaunch" in phone and
         "requestPermissions(arrayOf(Manifest.permission.CAMERA), cameraPermissionRequest)" in phone and
         "grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED" in phone and
-        "DmitryQrCaptureActivity" not in phone,
-        "Phone QR scanner must request CAMERA permission before launching the bundled JourneyApps CaptureActivity")
+        "class DmitryQrCaptureActivity : CaptureActivity()" in read("sender/src/main/java/ru/screenmirror/sender/DmitryQrCaptureActivity.kt") and
+        ".DmitryQrCaptureActivity" in read("sender/src/main/AndroidManifest.xml") and
+        "@style/zxing_CaptureTheme" in read("sender/src/main/AndroidManifest.xml"),
+        "Phone QR scanner must request CAMERA permission and launch its explicitly registered embedded JourneyApps capture Activity")
 
 require("SnowfallView(this)" in tv and "applyFrostText(root)" in tv,
         "TV main screen must include snowfall and frost typography")
@@ -148,8 +149,11 @@ require("sendBufferSize = 2 * 1024 * 1024" in video_sender and
         "out.writeLong(info.presentationTimeUs)" in video_sender and
         "input.readLong()" in video_receiver and
         "codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)" in video_receiver and
-        "out.writeInt(bytes.size); out.write(bytes)" in video_sender,
-        "Mirroring video transport must retain the stable 2 MiB length-prefixed protocol and preserve source presentation timestamps")
+        "out.writeInt(bytes.size); out.write(bytes)" in video_sender and
+        "pixels >= 1920L * 1080L -> 10_000_000" in service and
+        "pixels >= 1600L * 900L -> 7_500_000" in service and
+        "pixels >= 1280L * 720L -> 5_000_000" in service,
+        "Mirroring video transport must retain the stable 2 MiB length-prefixed protocol, source timestamps and higher quality bitrate tiers")
 require("R.drawable.connection_photo_background" in tv,
         "TV dialogs must use the approved connection photograph")
 require("@drawable/tv_banner_background" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml") and
@@ -202,7 +206,8 @@ require("MetroNixieClockView" in tv and "tvClock.update(Date())" in tv and
         "drawRoundRect" in clock_view and "drawText" in clock_view and
         "0xFFFFA34B" in clock_view and
         "desiredWidth = (230f * density)" in clock_view and
-        "desiredHeight = (76f * density)" in clock_view,
+        "desiredHeight = (76f * density)" in clock_view and
+        "val tubeCenterY = (21f + 66f) / 2f" in clock_view,
         "TV must display the compact Metro 2033 Nixie clock with seconds and full date in the left side rail")
 require("phoneBatteryStatus" in tv and "remoteBatteryStatus" not in tv and
         "remoteBatteryTicker" not in tv and "updateRemoteBattery" not in tv,
