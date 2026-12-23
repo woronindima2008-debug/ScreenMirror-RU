@@ -1,33 +1,14 @@
-import javax.imageio.ImageIO
-import java.io.File
-
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 
 val cosmicReferenceRes = layout.buildDirectory.dir("generated/res/cosmicReference")
-val generateCosmicReferenceArt by tasks.registering {
+val generateCosmicReferenceArt by tasks.registering(Exec::class) {
     val referenceImage = rootProject.file("assets/menu_reference.png")
+    val output = cosmicReferenceRes.get().dir("drawable-nodpi").asFile
     inputs.file(referenceImage)
     outputs.dir(cosmicReferenceRes)
-    doLast {
-        check(referenceImage.isFile) { "Approved menu reference image is missing: ${referenceImage.path}" }
-        val source = ImageIO.read(referenceImage) ?: error("Cannot decode approved menu reference image")
-        val output = cosmicReferenceRes.get().dir("drawable-nodpi").asFile
-        output.mkdirs()
-        fun crop(name: String, x: Int, y: Int, width: Int, height: Int) {
-            require(x >= 0 && y >= 0 && x + width <= source.width && y + height <= source.height) {
-                "Crop for $name is outside approved reference image (${source.width}x${source.height})"
-            }
-            check(ImageIO.write(source.getSubimage(x, y, width, height), "png", File(output, name))) {
-                "PNG writer unavailable for $name"
-            }
-        }
-        // Exact photo-only sample labelled "Фон (главное меню)" in the approved mockup.
-        crop("cosmic_photo_background.png", 20, 434, 430, 268)
-        // Exact connection-background sample from the approved mockup.
-        crop("connection_photo_background.png", 20, 756, 430, 248)
-        // Photo crop from the app-icon sample, excluding its small wordmark.
-        crop("launcher_icon_art.png", 96, 66, 190, 190)
-    }
+    doFirst { output.mkdirs() }
+    commandLine("python3", rootProject.file("scripts/generate_cosmic_reference_art.py").absolutePath,
+        referenceImage.absolutePath, output.absolutePath, "sender")
 }
 
 android {
