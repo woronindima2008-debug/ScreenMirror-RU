@@ -7,9 +7,10 @@ import android.view.View
 import kotlin.random.Random
 
 /**
- * Lightweight decorative snowfall.
- * Draws a small fixed set of soft dots at 20 fps; it does not intercept input.
- * During mirroring flakes stay inside the side bands.
+ * Very low-cost decorative snowfall.
+ * A fixed pool of ten dots is drawn at at most 12 fps. The view is never
+ * clickable, focusable or accessible, so it cannot take D-pad focus.
+ * During mirroring the dots are restricted to the side bands.
  */
 class SnowfallView(context: Context) : View(context) {
     private data class Flake(
@@ -22,17 +23,17 @@ class SnowfallView(context: Context) : View(context) {
 
     private val density = resources.displayMetrics.density
     private val random = Random(7319)
-    private val flakes = List(14) {
+    private val flakes = List(10) {
         Flake(
             random.nextFloat(),
             random.nextFloat(),
-            (1.2f + random.nextFloat() * 1.0f) * density,
-            (18f + random.nextFloat() * 24f) * density,
-            (-3f + random.nextFloat() * 6f) * density
+            (1.0f + random.nextFloat() * 0.8f) * density,
+            (14f + random.nextFloat() * 18f) * density,
+            (-2f + random.nextFloat() * 4f) * density
         )
     }
-    private val paint = Paint().apply {
-        color = 0xDDEAFBFF.toInt()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xAADDF7FF.toInt()
         style = Paint.Style.FILL
     }
     private var previousFrame = 0L
@@ -41,7 +42,9 @@ class SnowfallView(context: Context) : View(context) {
 
     init {
         isClickable = false
+        isLongClickable = false
         isFocusable = false
+        isFocusableInTouchMode = false
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
@@ -59,17 +62,17 @@ class SnowfallView(context: Context) : View(context) {
 
         val now = System.nanoTime()
         val dt = if (previousFrame == 0L) 0f
-        else ((now - previousFrame) / 1_000_000_000f).coerceIn(0f, 0.05f)
+        else ((now - previousFrame) / 1_000_000_000f).coerceIn(0f, 0.08f)
         previousFrame = now
 
         val side = (sideBandWidthDp * density).coerceAtMost(width / 2f)
-        flakes.forEach { flake ->
+        for (flake in flakes) {
             flake.y += flake.speed * dt
             flake.x += flake.drift * dt
 
             if (flake.y > height + flake.radius) {
                 flake.y = -flake.radius
-                flake.x = if (side > 0f && random.nextBoolean()) {
+                flake.x = if (side > 0f) {
                     if (random.nextBoolean()) random.nextFloat() * side
                     else width - random.nextFloat() * side
                 } else random.nextFloat() * width
@@ -86,11 +89,12 @@ class SnowfallView(context: Context) : View(context) {
                 if (flake.x < 0f) flake.x = width.toFloat()
                 if (flake.x > width) flake.x = 0f
             }
-
             canvas.drawCircle(flake.x, flake.y, flake.radius, paint)
         }
 
-        // 20 fps is enough for a subtle decorative effect and reduces TV CPU/GPU work.
-        postInvalidateDelayed(50L)
+        // No animation work while detached or hidden.
+        if (isAttachedToWindow && visibility == VISIBLE && windowVisibility == VISIBLE) {
+            postInvalidateDelayed(83L)
+        }
     }
 }
