@@ -146,6 +146,9 @@ require("@drawable/tv_banner_background" in read("receiver/src/main/res/drawable
         "@drawable/tv_banner_art" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml") and
         "@drawable/tv_banner_wordmark_art" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml"),
         "TV launcher banner must use approved photo art and readable frost lettering")
+require("stroke_width=15" in art_generator and "clip real frost specks to the letters" in art_generator and
+        "Translation" in art_generator,
+        "TV launcher wordmark must use high-contrast snow-text glyphs, not plain white lettering")
 for module in ("sender", "receiver"):
     icon = read(f"{module}/src/main/res/drawable/launcher_icon_cosmic.xml")
     require("@drawable/launcher_icon_art" in icon and "@drawable/astronaut_mark" not in icon,
