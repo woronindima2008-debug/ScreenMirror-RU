@@ -210,7 +210,7 @@ class MainActivity : Activity() {
         root.addView(snowfall, android.widget.FrameLayout.LayoutParams(-1, -1))
         applyFrostText(root)
         setContentView(root)
-        layout.post { layout.getChildAt(3)?.requestFocus() }
+        layout.post { layout.getChildAt(4)?.requestFocus() }
     }
 
 
