@@ -810,6 +810,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 runOnUiThread { status.visibility = View.GONE }
                 val info = MediaCodec.BufferInfo()
                 while (alive.get() && !socket.isClosed) {
+                    val presentationTimeUs = input.readLong()
                     val packet = readPacket(input)
                     val ix = codec.dequeueInputBuffer(10000)
                     if (ix >= 0) {
@@ -817,7 +818,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         buffer.clear()
                         require(packet.size <= buffer.remaining())
                         buffer.put(packet)
-                        codec.queueInputBuffer(ix, 0, packet.size, System.nanoTime() / 1000, 0)
+                        codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)
                     }
                     var out = codec.dequeueOutputBuffer(info, 0)
                     while (out >= 0) {
@@ -895,6 +896,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 track.play()
                 val info = MediaCodec.BufferInfo()
                 while (alive.get() && !socket.isClosed) {
+                    val presentationTimeUs = input.readLong()
                     val size = input.readInt()
                     require(size in 1..65536)
                     val packet = ByteArray(size)
@@ -904,7 +906,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         val buf = codec.getInputBuffer(ix)!!
                         buf.clear()
                         buf.put(packet)
-                        codec.queueInputBuffer(ix, 0, packet.size, System.nanoTime() / 1000, 0)
+                        codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)
                     }
                     var out = codec.dequeueOutputBuffer(info, 0)
                     while (out >= 0) {
