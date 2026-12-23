@@ -44,16 +44,18 @@ jobs:
           mapfile -t receiver_apks < <(find receiver/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' | sort)
           test "${#sender_apks[@]}" -eq 1
           test "${#receiver_apks[@]}" -eq 1
-          printf 'Телефон: %s\nТВ: %s\n' "${sender_apks[0]}" "${receiver_apks[0]}"
-          sha256sum "${sender_apks[0]}" "${receiver_apks[0]}" > SHA256SUMS.txt
+          mkdir -p release-apks
+          cp "${sender_apks[0]}" release-apks/Dmitry-Translation-Phone.apk
+          cp "${receiver_apks[0]}" release-apks/Dmitry-Translation-TV.apk
+          sha256sum release-apks/Dmitry-Translation-Phone.apk release-apks/Dmitry-Translation-TV.apk > release-apks/SHA256SUMS.txt
+          printf 'Телефонный APK: release-apks/Dmitry-Translation-Phone.apk\nТВ APK: release-apks/Dmitry-Translation-TV.apk\n'
       - name: Опубликовать APK
         if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[release]')
         uses: actions/upload-artifact@v4
         with:
           name: ScreenMirror-RU-debug-apks
           path: |
-            sender/build/outputs/apk/debug/*.apk
-            receiver/build/outputs/apk/debug/*.apk
-            SHA256SUMS.txt
+            release-apks/*.apk
+            release-apks/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
