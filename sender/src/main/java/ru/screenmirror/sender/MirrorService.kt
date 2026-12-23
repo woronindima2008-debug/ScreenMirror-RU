@@ -55,6 +55,14 @@ class MirrorService : Service() {
     private var panel: View? = null
     private var wm: WindowManager? = null
     private val main = Handler(Looper.getMainLooper())
+    private val batteryUpdate = object : Runnable {
+        override fun run() {
+            if (running) {
+                sendPhoneBattery()
+                main.postDelayed(this, 30000L)
+            }
+        }
+    }
     @Volatile private var cpuWakeLock: PowerManager.WakeLock? = null
     @Volatile private var wifiLock: WifiManager.WifiLock? = null
 
@@ -304,8 +312,25 @@ class MirrorService : Service() {
         }
     }
 
-    private fun sendControl(command: Int) {
-        thread {
+    private fun sendPhoneBattery() {
+        val battery = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return
+        val level = battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+        val scale = battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
+        if (level < 0 || scale <= 0) return
+        val percent = (level * 100 / scale).coerceIn(0, 100)
+        val socket = controlSocket ?: return
+        thread(name = "screenmirror-phone-battery") {
+            try {
+                synchronized(this) {
+                    DataOutputStream(socket.getOutputStream()).apply { writeInt(6); writeInt(percent); flush() }
+                }
+            } catch (e: Exception) {
+                android.util.Log.d("DmitryTranslation", "Phone battery update skipped: ${e.message}")
+            }
+        }
+    }
+
+    private fun sendControl(command: Int) {        thread {
             try { synchronized(this) { controlSocket?.getOutputStream()?.let { DataOutputStream(it).apply { writeInt(command); flush() } } } }
             catch (e: Exception) { android.util.Log.w("DmitryTranslation", "Control channel error", e) }
         }
@@ -364,7 +389,7 @@ class MirrorService : Service() {
             display = projection!!.createVirtualDisplay("DmitryTranslation", width, height, metrics.densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, inputSurface, null, null)
             running = true
-            main.post { createPanel() }
+            main.post { createPanel(); batteryUpdate.run() }
             thread(name = "screenmirror-audio") { captureAudio(ip) }
             val out = DataOutputStream(videoSocket!!.getOutputStream())
             out.writeInt(width); out.writeInt(height); out.flush()
@@ -400,6 +425,7 @@ class MirrorService : Service() {
         finally {
             android.util.Log.w("DmitryTranslation", "Stream cleanup started; reason=$stopReason; projectionPresent=${projection != null}; videoSocketClosed=${videoSocket?.isClosed}")
             running = false
+            main.removeCallbacks(batteryUpdate)
             main.post { try { panel?.let { wm?.removeView(it) } } catch (_: Exception) {}; panel = null }
             try { audioRecord?.stop(); audioRecord?.release() } catch (_: Exception) {}
             try { audioEncoder?.stop(); audioEncoder?.release() } catch (_: Exception) {}
@@ -514,6 +540,7 @@ class MirrorService : Service() {
     override fun onDestroy() {
         android.util.Log.w("DmitryTranslation", "MirrorService.onDestroy; reason=$stopReason")
         running = false
+        main.removeCallbacks(batteryUpdate)
         releaseStreamingLocks()
         try { videoSocket?.close(); controlSocket?.close(); audioSocket?.close() } catch (_: Exception) {}
         main.post {
