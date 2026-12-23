@@ -237,3 +237,5 @@ if errors:
 print("Release guardrails passed: manifests, launchers, shared snowfall, phone controls,")
 print("TV side-band mirroring, notifications, creator captions, portrait identity and icy banner.")
 print("Note: structural checks do not replace visual/device testing.")
+
+# Release build trigger: both phone and TV APKs are assembled only after this guardrail suite passes.
