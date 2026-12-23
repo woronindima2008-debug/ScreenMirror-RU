@@ -52,6 +52,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private val alive = AtomicBoolean(true)
     @Volatile private var renderSurface: Surface? = null
     @Volatile private var videoPaused = false
+    @Volatile private var cinemaMode = false
+    @Volatile private var lastVideoWidth = 0
+    @Volatile private var lastVideoHeight = 0
     @Volatile private var server: ServerSocket? = null
     @Volatile private var controlServer: ServerSocket? = null
     @Volatile private var audioServer: ServerSocket? = null
@@ -70,6 +73,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var tvClock: TextView
     private lateinit var phoneBatteryStatus: BatteryStatusView
     private lateinit var remoteBatteryStatus: BatteryStatusView
+    private lateinit var tvStatusStrip: View
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusTicker = object : Runnable {
         override fun run() {
@@ -387,6 +391,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         statusStrip.addView(tvClock, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * density).toInt() })
         statusStrip.addView(phoneBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * density).toInt() })
         statusStrip.addView(remoteBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2))
+        tvStatusStrip = statusStrip
         root.addView(statusStrip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
             topMargin = (10 * density).toInt()
         })
@@ -419,8 +424,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     private fun updateStreamingChrome() {
         val density = resources.displayMetrics.density
-        val sideInset = if (streamActive) (202 * density).toInt() else 0
-        val topInset = if (streamActive) (74 * density).toInt() else 0
+        val sideInset = if (streamActive && !cinemaMode) (202 * density).toInt() else 0
+        val topInset = if (streamActive && !cinemaMode) (74 * density).toInt() else 0
         (surfaceView.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
             params.leftMargin = sideInset
             params.rightMargin = sideInset
@@ -436,9 +441,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             pausedLayer.layoutParams = params
         }
         val visible = streamActive && activityVisible
-        snowfallView.sideBandWidthDp = if (streamActive) 202 else 0
-        notificationPanel.setStreaming(visible)
-        brandingPanel.visibility = if (visible) View.VISIBLE else View.GONE
+        val showCinemaChrome = visible && !cinemaMode
+        if (::tvStatusStrip.isInitialized) tvStatusStrip.visibility = if (streamActive && cinemaMode) View.GONE else View.VISIBLE
+        snowfallView.sideBandWidthDp = if (streamActive && !cinemaMode) 202 else 0
+        notificationPanel.setStreaming(showCinemaChrome)
+        brandingPanel.visibility = if (showCinemaChrome) View.VISIBLE else View.GONE
         brandingStatus.text = if (streamActive) "● ПОДКЛЮЧЕНО" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"
     }
 
@@ -648,8 +655,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 // During mirroring reserve the two side bands for snowfall, notifications and branding.
                 // Fit the source frame only into the remaining central viewport, preserving its aspect ratio.
                 val density = resources.displayMetrics.density
-                val sideInset = if (streamActive) (202 * density).toInt() else 0
-                val topInset = if (streamActive) (74 * density).toInt() else 0
+                val sideInset = if (streamActive && !cinemaMode) (202 * density).toInt() else 0
+                val topInset = if (streamActive && !cinemaMode) (74 * density).toInt() else 0
                 val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)
                 val usableHeight = (screenHeight - topInset).coerceAtLeast(2)
                 val scale = minOf(
@@ -693,6 +700,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         val input = DataInputStream(s.getInputStream())
                         while (alive.get()) {
                             when (input.readInt()) {
+                                7 -> setCinemaMode(true)
+                                8 -> setCinemaMode(false)
                                 2 -> { audioEnabled = true; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\nЗвук включён" } }
                                 3 -> { audioEnabled = false; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\nЗвук выключен" } }
                                 4 -> { videoPaused = false; runOnUiThread { if (activityVisible) { pausedLayer.visibility = View.GONE; status.visibility = View.GONE } } }
@@ -707,6 +716,16 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 }, "screenmirror-control-client").start()
             }
         } catch (e: Exception) { if (alive.get()) android.util.Log.e("DmitryTranslation", "control listener", e) }
+    }
+
+    private fun setCinemaMode(enabled: Boolean) {
+        if (cinemaMode == enabled) return
+        cinemaMode = enabled
+        runOnUiThread { updateStreamingChrome() }
+        val width = lastVideoWidth
+        val height = lastVideoHeight
+        if (width > 1 && height > 1) fitSurfaceToAspect(width, height)
+        android.util.Log.i("DmitryTranslation", "Cinema mode " + (if (enabled) "enabled" else "disabled") + "; TV viewport=" + rootLayout.width + "x" + rootLayout.height)
     }
 
     private fun updatePhoneBattery(level: Int) {
@@ -770,6 +789,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 val input = DataInputStream(socket.getInputStream())
                 val width = input.readInt()
                 val height = input.readInt()
+                lastVideoWidth = width
+                lastVideoHeight = height
                 require(width in 2..3840 && height in 2..2160)
                 applyOptimalDisplayMode(width, height)
                 val sps = readPacket(input)
