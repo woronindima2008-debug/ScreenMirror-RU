@@ -94,36 +94,10 @@ background.save(out / "cosmic_photo_background.png", format="PNG", optimize=True
 
 background.save(out / "connection_photo_background.png", format="PNG", optimize=True)
 
-# Render the existing astronaut emblem as a crisp transparent PNG at native resolution.
-# The same artwork is used by the phone launcher icon and the TV banner emblem.
-def draw_astronaut_emblem(size=512):
-    scale = size / 512
-    art = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(art)
-    def box(coords):
-        return tuple(round(v * scale) for v in coords)
-    d.ellipse(box((18, 18, 494, 494)), fill=(20, 42, 73, 255), outline=(56, 200, 255, 255), width=max(2, round(5 * scale)))
-    d.ellipse(box((42, 42, 470, 470)), fill=(37, 79, 125, 255))
-    # Suit, backpack and arms.
-    d.polygon([tuple(round(v*scale) for v in p) for p in [(166,285),(194,238),(236,216),(282,224),(326,263),(344,340),(316,414),(192,414),(158,348)]],
-              fill=(216,244,255,255))
-    d.polygon([tuple(round(v*scale) for v in p) for p in [(140,292),(112,346),(146,376),(195,336)]], fill=(234,249,255,255))
-    d.polygon([tuple(round(v*scale) for v in p) for p in [(326,286),(370,322),(346,368),(304,336)]], fill=(234,249,255,255))
-    d.rounded_rectangle(box((145, 300, 194, 388)), radius=round(14*scale), fill=(44,145,201,255))
-    # Helmet and dark visor.
-    d.ellipse(box((166, 94, 348, 286)), fill=(216,244,255,255), outline=(185,236,255,255), width=max(2,round(5*scale)))
-    d.ellipse(box((185, 112, 330, 242)), fill=(91,203,255,255))
-    d.ellipse(box((199, 126, 316, 220)), fill=(7,23,45,255))
-    d.polygon([tuple(round(v*scale) for v in p) for p in [(212,146),(256,132),(291,145),(268,158),(230,160)]], fill=(160,231,255,255))
-    # Chest panel and small star glints.
-    d.rounded_rectangle(box((220, 302, 292, 374)), radius=round(12*scale), fill=(44,145,201,255))
-    d.rounded_rectangle(box((244, 318, 270, 350)), radius=round(5*scale), fill=(185,236,255,255))
-    for x,y in [(92,118),(405,104),(414,372),(92,394)]:
-        rr=round(5*scale)
-        d.ellipse(box((x-rr,y-rr,x+rr,y+rr)), fill=(255,255,255,220))
-    return art
-
-astronaut_art = draw_astronaut_emblem(768)
+# Preserve the exact approved astronaut artwork from the supplied menu reference.
+# Only its pixel dimensions change; the phone launcher icon composition stays identical.
+approved_mark = Image.open(reference_path).convert("RGBA").crop((96, 66, 286, 256))
+astronaut_art = approved_mark.resize((768, 768), Image.Resampling.LANCZOS)
 astronaut_art.save(out / "launcher_icon_art.png", format="PNG", optimize=True)
 astronaut_art.save(out / "tv_banner_art.png", format="PNG", optimize=True)
 
