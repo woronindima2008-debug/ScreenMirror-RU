@@ -71,6 +71,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var tvClock: MetroNixieClockView
     private lateinit var phoneBatteryStatus: BatteryStatusView
     private lateinit var tvStatusStrip: View
+    private lateinit var tvRightPanel: View
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusTicker = object : Runnable {
         override fun run() {
@@ -305,13 +306,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { leftMargin = 24; rightMargin = 24; bottomMargin = 52 })
         notificationPanel = TvNotificationPanel(this)
         val density = resources.displayMetrics.density
-        val notificationWidth = (190 * density).toInt()
-        val notificationHeight = (480 * density).toInt()
-        root.addView(notificationPanel, FrameLayout.LayoutParams(notificationWidth, notificationHeight, Gravity.START or Gravity.CENTER_VERTICAL).apply {
-            leftMargin = (10 * density).toInt()
-            topMargin = (14 * density).toInt()
-            bottomMargin = (14 * density).toInt()
-        })
+        val notificationWidth = (230 * density).toInt()
+        val notificationHeight = (460 * density).toInt()
         val brand = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -377,48 +373,44 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             addView(brandingStatus, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
         brandingPanel = brand
-        root.addView(brandingPanel, FrameLayout.LayoutParams((190 * density).toInt(), -2, Gravity.END or Gravity.CENTER_VERTICAL).apply {
-            rightMargin = (10 * density).toInt()
-            topMargin = (14 * density).toInt()
-            bottomMargin = (14 * density).toInt()
-        })
         brandingPanel.visibility = View.GONE
 
-        // TV-only status strip: Metro-style local clock and the connected phone battery.
-        fun statusChip(label: String): TextView = TextView(this).apply {
-            text = label
-            textSize = 14f
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            setTextColor(0xFFE7F7FF.toInt())
-            setPadding((14 * density).toInt(), (9 * density).toInt(), (14 * density).toInt(), (9 * density).toInt())
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 14 * density
-                setColor(0xE8173554.toInt())
-                setStroke((1 * density).toInt(), 0xFF38C8FF.toInt())
-            }
-        }
-        val statusStrip = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding((8 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (4 * density).toInt())
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 18 * density
-                setColor(0xDD10171C.toInt())
-                setStroke((1 * density).toInt(), 0xFF69757B.toInt())
-            }
-        }
+        // Side rails keep the live phone image centered and reserve no space above it.
         tvClock = MetroNixieClockView(this).apply {
             update(Date())
             contentDescription = "Часы Metro 2033: время с секундами и полная дата"
         }
         phoneBatteryStatus = BatteryStatusView(this, "Телефон")
-        statusStrip.addView(tvClock, android.widget.LinearLayout.LayoutParams((330 * density).toInt(), (104 * density).toInt()).apply { rightMargin = (8 * density).toInt() })
-        statusStrip.addView(phoneBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2))
-        tvStatusStrip = statusStrip
-        root.addView(statusStrip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-            topMargin = (10 * density).toInt()
+
+        val leftPanel = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            setPadding((8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt())
+            addView(tvClock, android.widget.LinearLayout.LayoutParams((250 * density).toInt(), (82 * density).toInt()).apply {
+                bottomMargin = (10 * density).toInt()
+            })
+            addView(notificationPanel, android.widget.LinearLayout.LayoutParams(notificationWidth, notificationHeight))
+        }
+        tvStatusStrip = leftPanel
+        root.addView(leftPanel, FrameLayout.LayoutParams((250 * density).toInt(), -1, Gravity.START or Gravity.CENTER_VERTICAL).apply {
+            leftMargin = (6 * density).toInt()
         })
+
+        val rightPanel = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            setPadding((6 * density).toInt(), (12 * density).toInt(), (6 * density).toInt(), (12 * density).toInt())
+            addView(phoneBatteryStatus, android.widget.LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = (12 * density).toInt()
+            })
+            addView(brandingPanel, android.widget.LinearLayout.LayoutParams((190 * density).toInt(), -2))
+        }
+        tvRightPanel = rightPanel
+        root.addView(rightPanel, FrameLayout.LayoutParams((202 * density).toInt(), -1, Gravity.END or Gravity.CENTER_VERTICAL).apply {
+            rightMargin = (6 * density).toInt()
+        })
+        leftPanel.visibility = View.GONE
+        rightPanel.visibility = View.GONE
 
         snowfallView = SnowfallView(this)
         root.addView(snowfallView, FrameLayout.LayoutParams(-1, -1))
@@ -457,24 +449,28 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     private fun updateStreamingChrome() {
         val density = resources.displayMetrics.density
-        val sideInset = (128 * density).toInt()
-        val topInset = (116 * density).toInt()
+        val leftInset = (250 * density).toInt()
+        val rightInset = (202 * density).toInt()
+        val verticalInset = (24 * density).toInt()
         (surfaceView.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-            params.leftMargin = sideInset
-            params.rightMargin = sideInset
-            params.topMargin = topInset
-            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            params.leftMargin = leftInset
+            params.rightMargin = rightInset
+            params.topMargin = verticalInset
+            params.bottomMargin = verticalInset
+            params.gravity = Gravity.CENTER
             surfaceView.layoutParams = params
         }
         (pausedLayer.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-            params.leftMargin = sideInset
-            params.rightMargin = sideInset
-            params.topMargin = topInset
-            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            params.leftMargin = leftInset
+            params.rightMargin = rightInset
+            params.topMargin = verticalInset
+            params.bottomMargin = verticalInset
+            params.gravity = Gravity.CENTER
             pausedLayer.layoutParams = params
         }
         val visible = streamActive && activityVisible
-        if (::tvStatusStrip.isInitialized) tvStatusStrip.visibility = View.VISIBLE
+        if (::tvStatusStrip.isInitialized) tvStatusStrip.visibility = if (visible) View.VISIBLE else View.GONE
+        if (::tvRightPanel.isInitialized) tvRightPanel.visibility = if (visible) View.VISIBLE else View.GONE
         snowfallView.sideBandWidthDp = 128
         snowfallView.visibility = View.VISIBLE
         notificationPanel.setStreaming(visible)
@@ -720,10 +716,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             val screenWidth = rootLayout.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
             val screenHeight = rootLayout.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
             val density = resources.displayMetrics.density
-            val sideInset = (128 * density).toInt()
-            val topInset = (116 * density).toInt()
-            val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)
-            val usableHeight = (screenHeight - topInset).coerceAtLeast(2)
+            val leftInset = (250 * density).toInt()
+            val rightInset = (202 * density).toInt()
+            val verticalInset = (24 * density).toInt()
+            val usableWidth = (screenWidth - leftInset - rightInset).coerceAtLeast(2)
+            val usableHeight = (screenHeight - verticalInset * 2).coerceAtLeast(2)
             val scale = minOf(
                 usableWidth.toFloat() / videoWidth.toFloat(),
                 usableHeight.toFloat() / videoHeight.toFloat()
@@ -731,11 +728,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             val fittedWidth = (videoWidth * scale).toInt().coerceAtLeast(2)
             val fittedHeight = (videoHeight * scale).toInt().coerceAtLeast(2)
             surfaceView.holder.setFixedSize(videoWidth, videoHeight)
-            val videoGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, videoGravity).apply {
-                leftMargin = sideInset
-                rightMargin = sideInset
-                topMargin = topInset
+            surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER).apply {
+                leftMargin = leftInset
+                rightMargin = rightInset
+                topMargin = verticalInset
+                bottomMargin = verticalInset
             }
         }
         // Avoid posting to, then blocking, the main thread when a TV layout change triggers this method.
