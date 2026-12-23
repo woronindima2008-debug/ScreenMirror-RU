@@ -44,6 +44,7 @@ class MirrorService : Service() {
     @Volatile private var stopReason = "not_started"
     @Volatile private var videoEnabled = true
     @Volatile private var audioEnabled = true
+    @Volatile private var cinemaMode = false
     private var projection: MediaProjection? = null
     private var display: VirtualDisplay? = null
     private var encoder: MediaCodec? = null
@@ -204,6 +205,7 @@ class MirrorService : Service() {
         val expandedHeadBackground = head.background
         val sound = panelText("◖  Звук\nВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
         val picture = panelText("▧  Изображение\nВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
+        val cinema = panelText("▣  Кино\nВЫКЛ", 0xFF0B1C35.toInt(), 0xFF38C8FF.toInt(), 0xFFE7F7FF.toInt())
         val finish = panelText("■\nОстановить", 0xFF102947.toInt(), 0xFF38C8FF.toInt(), 0xFFFF7B86.toInt()).apply {
             layoutParams = LinearLayout.LayoutParams(dp(66), dp(64))
         }
@@ -221,10 +223,18 @@ class MirrorService : Service() {
                 if (videoEnabled) 0xFF37BFFF.toInt() else 0xFFFF6B7A.toInt())
             sendControl(if (videoEnabled) 4 else 5)
         }
+        cinema.setOnClickListener {
+            cinemaMode = !cinemaMode
+            cinema.text = if (cinemaMode) "▣  Кино\nВКЛ" else "▣  Кино\nВЫКЛ"
+            actionBackground(cinema, if (cinemaMode) 0x99060912.toInt() else 0xFF0B1C35.toInt(),
+                if (cinemaMode) 0xFF42E6C5.toInt() else 0xFF38C8FF.toInt())
+            sendControl(if (cinemaMode) 7 else 8)
+        }
         finish.setOnClickListener { stopSelf() }
         root.addView(head, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(4) })
         addPanelRow(sound)
         addPanelRow(picture)
+        addPanelRow(cinema)
         root.addView(finish)
 
         val params = WindowManager.LayoutParams(
@@ -238,6 +248,7 @@ class MirrorService : Service() {
             compact = !compact
             sound.visibility = if (compact) View.GONE else View.VISIBLE
             picture.visibility = if (compact) View.GONE else View.VISIBLE
+            cinema.visibility = if (compact) View.GONE else View.VISIBLE
             finish.visibility = if (compact) View.GONE else View.VISIBLE
             if (compact) {
                 // The compact control must be a single circular view, not a small
