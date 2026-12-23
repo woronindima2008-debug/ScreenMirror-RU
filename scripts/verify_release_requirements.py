@@ -92,6 +92,10 @@ require("sideBandWidthDp = if (streamActive) 202 else 0" in tv,
         "TV stream snowfall must remain confined to side bands")
 require("params.leftMargin = sideInset" in tv and "params.rightMargin = sideInset" in tv,
         "TV live video must preserve the central unobstructed area")
+tv_full = read("receiver/src/main/java/ru/screenmirror/receiver/MainActivity.kt")
+require("val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)" in tv_full and
+        "leftMargin = sideInset" in tv_full and "rightMargin = sideInset" in tv_full,
+        "TV decoder surface must remain fitted inside the central viewport after video sizing")
 require("Создатель приложения — Дмитрий Воронин" in tv,
         "TV creator caption missing")
 for label in ("Очистить все", "Удалить", "УВЕДОМЛЕНИЯ ТЕЛЕФОНА"):
