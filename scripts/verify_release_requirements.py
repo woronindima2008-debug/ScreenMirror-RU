@@ -74,6 +74,7 @@ phone = read("sender/src/main/java/ru/screenmirror/sender/MainActivity.kt")
 service = read("sender/src/main/java/ru/screenmirror/sender/MirrorService.kt")
 tv = read("receiver/src/main/java/ru/screenmirror/receiver/MainActivity.kt")
 notifications = read("receiver/src/main/java/ru/screenmirror/receiver/TvNotificationPanel.kt")
+battery_view = read("receiver/src/main/java/ru/screenmirror/receiver/BatteryStatusView.kt")
 
 require("SnowfallView(this)" in phone and "applyFrostText(root)" in phone,
         "Phone main screen must include snowfall and frost typography")
@@ -142,7 +143,7 @@ require("Создатель приложения — Дмитрий Ворони
 require("tvClock" in tv and "SimpleDateFormat(\"HH:mm" in tv and "EEE, d MMM" in tv,
         "TV must display a digital clock based on the TV's own system time")
 require("phoneBatteryStatus" in tv and "remoteBatteryStatus" in tv and
-        "getBatteryState" in tv and "нет данных" in tv,
+        "getBatteryState" in tv and "нет данных" in battery_view,
         "TV must display phone and remote battery indicators without inventing remote charge")
 require("writeInt(6)" in service and "BatteryManager.EXTRA_LEVEL" in service and
         "6 ->" in tv,
