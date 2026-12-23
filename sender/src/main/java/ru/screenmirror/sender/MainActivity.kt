@@ -443,9 +443,19 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == cameraPermissionRequest) {
-            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && pendingQrLaunch) launchQrScanner()
-            else if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) status.text = "Доступ к камере не выдан: сканирование QR-кода недоступно."
+            val shouldLaunchScanner = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && pendingQrLaunch
             pendingQrLaunch = false
+            if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
+                status.text = "Доступ к камере не выдан: сканирование QR-кода недоступно."
+            }
+            if (shouldLaunchScanner) {
+                // Start camera preview after Android finishes the permission-result callback.
+                window.decorView.post {
+                    if (!isFinishing && !isDestroyed && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        launchQrScanner()
+                    }
+                }
+            }
             if (permissionPanelReturn) { permissionPanelReturn = false; showPermissionsPanel() }
         } else if (requestCode == panelMicPermissionRequest || requestCode == panelNotificationPermissionRequest) {
             if (permissionPanelReturn) { permissionPanelReturn = false; showPermissionsPanel() }
