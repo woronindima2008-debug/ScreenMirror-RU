@@ -585,11 +585,11 @@ class MirrorService : Service() {
                 } ?: continue
                 val pixels = width.toLong() * height
                 val bitrate = when {
-                    pixels >= 1920L * 1080L -> 8_000_000
-                    pixels >= 1600L * 900L -> 6_000_000
-                    pixels >= 1280L * 720L -> 4_500_000
-                    pixels >= 960L * 540L -> 2_500_000
-                    else -> 1_500_000
+                    pixels >= 1920L * 1080L -> 10_000_000
+                    pixels >= 1600L * 900L -> 7_500_000
+                    pixels >= 1280L * 720L -> 5_000_000
+                    pixels >= 960L * 540L -> 3_000_000
+                    else -> 2_000_000
                 }
                 val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
                     setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
