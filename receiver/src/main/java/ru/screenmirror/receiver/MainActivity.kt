@@ -400,6 +400,16 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         root.addView(snowfallView, FrameLayout.LayoutParams(-1, -1))
         applyFrostText(root)
         setContentView(root)
+        // Recalculate the video viewport if Android TV changes its usable screen size.
+        rootLayout.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            val sizeChanged = (right - left) != (oldRight - oldLeft) ||
+                (bottom - top) != (oldBottom - oldTop)
+            val videoWidth = lastVideoWidth
+            val videoHeight = lastVideoHeight
+            if (sizeChanged && streamActive && videoWidth > 1 && videoHeight > 1) {
+                rootLayout.post { fitSurfaceToAspect(videoWidth, videoHeight) }
+            }
+        }
         // Put the first menu tile into focus immediately so the TV remote always
         // has an obvious selected item when the receiver opens.
         pairingPanel.post {
@@ -648,36 +658,40 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun fitSurfaceToAspect(videoWidth: Int, videoHeight: Int) {
-        val ready = java.util.concurrent.CountDownLatch(1)
-        runOnUiThread {
-            try {
-                val screenWidth = rootLayout.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-                val screenHeight = rootLayout.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
-                // During mirroring reserve the two side bands for snowfall, notifications and branding.
-                // Fit the source frame only into the remaining central viewport, preserving its aspect ratio.
-                val density = resources.displayMetrics.density
-                val sideInset = if (streamActive && !cinemaMode) (202 * density).toInt() else 0
-                val topInset = if (streamActive && !cinemaMode) (74 * density).toInt() else 0
-                val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)
-                val usableHeight = (screenHeight - topInset).coerceAtLeast(2)
-                val scale = minOf(
-                    usableWidth.toFloat() / videoWidth.toFloat(),
-                    usableHeight.toFloat() / videoHeight.toFloat()
-                )
-                val fittedWidth = (videoWidth * scale).toInt().coerceAtLeast(2)
-                val fittedHeight = (videoHeight * scale).toInt().coerceAtLeast(2)
-                surfaceView.holder.setFixedSize(videoWidth, videoHeight)
-                val videoGravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, videoGravity).apply {
-                    leftMargin = sideInset
-                    rightMargin = sideInset
-                    topMargin = topInset
-                }
-            } finally {
-                ready.countDown()
+        val applyFit: () -> Unit = {
+            val screenWidth = rootLayout.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+            val screenHeight = rootLayout.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+            // Normal mirroring reserves the side bands; cinema mode uses the complete TV viewport.
+            val density = resources.displayMetrics.density
+            val sideInset = if (streamActive && !cinemaMode) (202 * density).toInt() else 0
+            val topInset = if (streamActive && !cinemaMode) (74 * density).toInt() else 0
+            val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)
+            val usableHeight = (screenHeight - topInset).coerceAtLeast(2)
+            val scale = minOf(
+                usableWidth.toFloat() / videoWidth.toFloat(),
+                usableHeight.toFloat() / videoHeight.toFloat()
+            )
+            val fittedWidth = (videoWidth * scale).toInt().coerceAtLeast(2)
+            val fittedHeight = (videoHeight * scale).toInt().coerceAtLeast(2)
+            surfaceView.holder.setFixedSize(videoWidth, videoHeight)
+            val videoGravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, videoGravity).apply {
+                leftMargin = sideInset
+                rightMargin = sideInset
+                topMargin = topInset
             }
         }
-        ready.await(3, java.util.concurrent.TimeUnit.SECONDS)
+        // Avoid posting to, then blocking, the main thread when a TV layout change triggers this method.
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            applyFit()
+        } else {
+            val ready = java.util.concurrent.CountDownLatch(1)
+            runOnUiThread {
+                try { applyFit() } finally { ready.countDown() }
+            }
+            try { ready.await(3, java.util.concurrent.TimeUnit.SECONDS) }
+            catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        }
     }
 
     private fun awaitSurface(): Surface? {
