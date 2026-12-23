@@ -161,21 +161,22 @@ for module in ("sender", "receiver"):
 
 require("attachDialogSnow(dialog)" in tv,
         "TV dialogs must attach decorative snowfall")
-require("snowfallView.sideBandWidthDp = 0" in tv and
+require("snowfallView.sideBandWidthDp = 128" in tv and
         "snowfallView.visibility = View.VISIBLE" in tv,
-        "TV stream snowfall must remain active across the full receiver canvas")
+        "TV stream must retain the approved cosmic side bands and snowfall")
 require("cinemaMode" not in tv and "setCinemaMode" not in tv and "Кино" not in tv,
         "TV receiver must not contain cinema mode or its control protocol")
-require("val sideInset = 0" in tv and "val topInset = 0" in tv and
+require("val sideInset = (128 * density).toInt()" in tv and
+        "val topInset = (116 * density).toInt()" in tv and
         "params.leftMargin = sideInset" in tv and "params.rightMargin = sideInset" in tv,
-        "TV live video must use the full screen viewport without reserved side or top margins")
+        "TV live video must use the largest aspect-fitted viewport below the clock and between the cosmic side bands")
 tv_full = read("receiver/src/main/java/ru/screenmirror/receiver/MainActivity.kt")
 require("val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)" in tv_full and
         "val usableHeight = (screenHeight - topInset).coerceAtLeast(2)" in tv_full and
         "leftMargin = sideInset" in tv_full and "rightMargin = sideInset" in tv_full,
         "TV decoder surface must be aspect-fitted to the complete screen viewport")
-require("val videoGravity = Gravity.CENTER" in tv_full and
-        "params.gravity = Gravity.CENTER" in tv_full,
+require("val videoGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full and
+        "params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full,
         "TV mirroring must retain the agreed standard viewport layout")
 require("rootLayout.addOnLayoutChangeListener" in tv_full and
         "rootLayout.post { fitSurfaceToAspect(videoWidth, videoHeight) }" in tv_full and

@@ -416,7 +416,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         statusStrip.addView(tvClock, android.widget.LinearLayout.LayoutParams((330 * density).toInt(), (104 * density).toInt()).apply { rightMargin = (8 * density).toInt() })
         statusStrip.addView(phoneBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2))
         tvStatusStrip = statusStrip
-        root.addView(statusStrip, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER).apply {
+        root.addView(statusStrip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
             topMargin = (10 * density).toInt()
         })
 
@@ -457,13 +457,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     private fun updateStreamingChrome() {
         val density = resources.displayMetrics.density
-        val sideInset = 0
-        val topInset = 0
+        val sideInset = (128 * density).toInt()
+        val topInset = (116 * density).toInt()
         (surfaceView.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
             params.leftMargin = sideInset
             params.rightMargin = sideInset
             params.topMargin = topInset
-            params.gravity = Gravity.CENTER
+            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             surfaceView.layoutParams = params
         }
         (pausedLayer.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
@@ -475,7 +475,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         }
         val visible = streamActive && activityVisible
         if (::tvStatusStrip.isInitialized) tvStatusStrip.visibility = View.VISIBLE
-        snowfallView.sideBandWidthDp = 0
+        snowfallView.sideBandWidthDp = 128
         snowfallView.visibility = View.VISIBLE
         notificationPanel.setStreaming(visible)
         brandingPanel.visibility = if (visible) View.VISIBLE else View.GONE
@@ -720,8 +720,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             val screenWidth = rootLayout.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
             val screenHeight = rootLayout.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
             val density = resources.displayMetrics.density
-            val sideInset = 0
-            val topInset = 0
+            val sideInset = (128 * density).toInt()
+            val topInset = (116 * density).toInt()
             val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)
             val usableHeight = (screenHeight - topInset).coerceAtLeast(2)
             val scale = minOf(
@@ -731,7 +731,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             val fittedWidth = (videoWidth * scale).toInt().coerceAtLeast(2)
             val fittedHeight = (videoHeight * scale).toInt().coerceAtLeast(2)
             surfaceView.holder.setFixedSize(videoWidth, videoHeight)
-            val videoGravity = Gravity.CENTER
+            val videoGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, videoGravity).apply {
                 leftMargin = sideInset
                 rightMargin = sideInset
