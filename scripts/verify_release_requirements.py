@@ -104,10 +104,14 @@ require("SnowfallView(this)" in tv and "applyFrostText(root)" in tv,
         "TV main screen must include snowfall and frost typography")
 
 # The photo artwork must be generated from the exact approved reference, not replaced by a blue gradient.
+art_generator = read("scripts/generate_cosmic_reference_art.py")
 require("generate_cosmic_reference_art.py" in read("sender/build.gradle.kts") and
-        "cosmic_photo_background.png" in read("scripts/generate_cosmic_reference_art.py") and
-        "launcher_icon_art.png" in read("scripts/generate_cosmic_reference_art.py"),
-        "Phone artwork must be cropped from the approved menu reference")
+        "cosmic_photo_background.png" in art_generator and
+        'crop((96, 66, 286, 256))' in art_generator and
+        'resize((768, 768), Image.Resampling.LANCZOS)' in art_generator and
+        "launcher_icon_art.png" in art_generator and
+        "draw_astronaut_emblem" not in art_generator,
+        "Phone launcher icon must preserve the exact approved astronaut artwork from the menu reference")
 require("generate_cosmic_reference_art.py" in read("receiver/build.gradle.kts") and
         "cosmic_photo_background.png" in read("scripts/generate_cosmic_reference_art.py") and
         "connection_photo_background.png" in read("scripts/generate_cosmic_reference_art.py") and
