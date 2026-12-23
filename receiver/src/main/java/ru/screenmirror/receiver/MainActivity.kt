@@ -304,7 +304,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         })
         root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { leftMargin = 24; rightMargin = 24; bottomMargin = 52 })
         notificationPanel = TvNotificationPanel(this)
-        val density = resources.displayMetrics.density
         val notificationWidth = (230 * density).toInt()
         val notificationHeight = (460 * density).toInt()
         val brand = android.widget.LinearLayout(this).apply {
