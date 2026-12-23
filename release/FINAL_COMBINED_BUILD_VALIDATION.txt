@@ -1,0 +1,2 @@
+Final combined build trigger.
+Source guardrails and Kotlin compilation passed on the parent commit. This run assembles and packages both phone and Android TV debug APKs for the combined candidate. Hardware/runtime verification remains a separate device test.
