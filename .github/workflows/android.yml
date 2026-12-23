@@ -37,7 +37,6 @@ jobs:
       - name: Проверить согласованные требования
         run: python3 scripts/verify_release_requirements.py
       - name: Проверить компиляцию Kotlin без выпуска APK
-        if: github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main' && !contains(github.event.head_commit.message, '[release]')
         run: gradle --no-daemon :sender:processDebugResources :receiver:processDebugResources :sender:compileDebugKotlin :receiver:compileDebugKotlin
       # Release only after the standalone validation job has passed.
       - name: Собрать оба APK
