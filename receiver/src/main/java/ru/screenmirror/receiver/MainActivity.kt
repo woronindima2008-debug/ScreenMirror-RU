@@ -395,13 +395,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     private fun styleCosmicDialog(dialog: AlertDialog) {
         val density = resources.displayMetrics.density
-        dialog.window?.setBackgroundDrawable(android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(0xFF153454.toInt(), 0xFF0B1C35.toInt(), 0xFF030916.toInt())
-        ).apply {
-            cornerRadius = 22f * density
-            setStroke((2f * density).toInt(), 0xFF38C8FF.toInt())
-        })
+        dialog.window?.setBackgroundDrawableResource(R.drawable.connection_photo_background)
     }
 
     private fun showQrDialog() {
