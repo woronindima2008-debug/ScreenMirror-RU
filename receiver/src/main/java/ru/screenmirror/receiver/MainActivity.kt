@@ -519,15 +519,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 cornerRadius = 20 * density
                 setStroke((2 * density).toInt(), 0xFF73DFFF.toInt())
             }
-            addView(TextView(this@MainActivity).apply {
-                text = "D M T   •   METRO LINK"
-                textSize = 13f
-                gravity = Gravity.CENTER
-                setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
-                setTextColor(0xFFB9F0FF.toInt())
-                letterSpacing = 0.12f
-                setPadding(0, 0, 0, (10 * density).toInt())
-            }, android.widget.LinearLayout.LayoutParams(-1, -2))
             addView(qrView, android.widget.LinearLayout.LayoutParams((300 * density).toInt(), (300 * density).toInt()))
             addView(TextView(this@MainActivity).apply {
                 text = "ОТСКАНИРУЙТЕ КОД НА ТЕЛЕФОНЕ  •  ОБА УСТРОЙСТВА В ОДНОЙ СЕТИ"
