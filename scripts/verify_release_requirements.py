@@ -127,8 +127,10 @@ require("generate_cosmic_reference_art.py" in read("receiver/build.gradle.kts") 
 require("R.drawable.cosmic_photo_background" in phone and
         "R.drawable.cosmic_photo_background" in tv,
         "Both app home screens must use the approved cosmic photograph")
-require("reference.crop((18, 431, 453, 705))" in art_generator and
-        "reference.crop((18, 756, 453, 1005))" in art_generator,
+require("ImageOps.fit(photo, canvas_size" in art_generator and
+        "Image.Resampling.LANCZOS" in art_generator and
+        (ROOT / "assets/1515230_original_2208x3924_1794289383.jpg").is_file() is False and
+        (ROOT / "assets/1515230_original_2208x3924_1794289499.jpg").is_file(),
         "Phone and TV backgrounds must use the approved full-resolution photograph with native aspect-ratio crops")
 require("dialog.window?.setBackgroundDrawableResource(R.drawable.connection_photo_background)" in phone,
         "Phone permission dialogs must use the approved cosmic connection background")
