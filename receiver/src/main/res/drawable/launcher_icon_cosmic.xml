@@ -6,5 +6,5 @@
             <stroke android:width="2dp" android:color="#FF38C8FF"/>
         </shape>
     </item>
-    <item android:drawable="@drawable/astronaut_mark" android:gravity="center" android:width="88dp" android:height="88dp"/>
+    <item android:drawable="@drawable/launcher_icon_art" android:gravity="center" android:width="88dp" android:height="88dp"/>
 </layer-list>
