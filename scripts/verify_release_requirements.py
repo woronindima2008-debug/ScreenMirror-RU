@@ -158,7 +158,7 @@ require("sendBufferSize = 2 * 1024 * 1024" in service and
         "pixels >= 1600L * 900L -> 7_500_000" in service and
         "pixels >= 1280L * 720L -> 5_000_000" in service and
         "info.isHardwareAccelerated" in service and
-        "MediaCodec.EncoderCapabilities.BITRATE_MODE_CBR" in service,
+        "MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR" in service,
         "Mirroring video transport must retain the stable 2 MiB length-prefixed protocol, source timestamps and higher quality bitrate tiers")
 require("R.drawable.connection_photo_background" in tv,
         "TV dialogs must use the approved connection photograph")
