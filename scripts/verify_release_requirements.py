@@ -158,7 +158,7 @@ require("sendBufferSize = 2 * 1024 * 1024" in video_sender and
         "out.writeInt(bytes.size); out.write(bytes)" in video_sender and
         "pixels >= 1920L * 1080L -> 10_000_000" in service and
         "pixels >= 1600L * 900L -> 7_500_000" in service and
-        "pixels >= 1280L * 720L -> 5_000_000" in service,
+        "pixels >= 1280L * 720L -> 5_000_000" in service and\n        "info.isHardwareAccelerated" in service and\n        "MediaCodec.EncoderCapabilities.BITRATE_MODE_CBR" in service,
         "Mirroring video transport must retain the stable 2 MiB length-prefixed protocol, source timestamps and higher quality bitrate tiers")
 require("R.drawable.connection_photo_background" in tv,
         "TV dialogs must use the approved connection photograph")
