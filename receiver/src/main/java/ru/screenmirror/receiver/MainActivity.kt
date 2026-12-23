@@ -71,19 +71,17 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var brandingStatus: TextView
     private lateinit var tvClock: TextView
     private lateinit var phoneBatteryStatus: BatteryStatusView
-    private lateinit var remoteBatteryStatus: BatteryStatusView
     private lateinit var tvStatusStrip: View
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusTicker = object : Runnable {
         override fun run() {
-            if (::tvClock.isInitialized) tvClock.text = SimpleDateFormat("HH:mm\nEEE, d MMM", Locale("ru")).format(Date())
+            if (::tvClock.isInitialized) {
+                val now = Date()
+                val time = SimpleDateFormat("HH:mm", Locale("ru")).format(now)
+                val date = SimpleDateFormat("EEEE, d MMMM yyyy", Locale("ru")).format(now)
+                tvClock.text = "$time\n${date.replaceFirstChar { it.uppercase(Locale("ru")) }}"
+            }
             statusHandler.postDelayed(this, 1000L)
-        }
-    }
-    private val remoteBatteryTicker = object : Runnable {
-        override fun run() {
-            updateRemoteBattery()
-            statusHandler.postDelayed(this, 15000L)
         }
     }
     private var notificationServer: NotificationSocketServer? = null
@@ -384,12 +382,24 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 setStroke((1 * density).toInt(), 0x8838C8FF.toInt())
             }
         }
-        tvClock = statusChip("00:00")
+        tvClock = TextView(this).apply {
+            text = "00:00\nДата"
+            textSize = 17f
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTextColor(0xFFFFC46B.toInt())
+            setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+            setPadding((16 * density).toInt(), (10 * density).toInt(), (16 * density).toInt(), (10 * density).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 12 * density
+                setColor(0xEE17191D.toInt())
+                setStroke((2 * density).toInt(), 0xFFFFB84D.toInt())
+            }
+            setShadowLayer(8f, 0f, 0f, 0xFFFFA52E.toInt())
+        }
         phoneBatteryStatus = BatteryStatusView(this, "Телефон")
-        remoteBatteryStatus = BatteryStatusView(this, "Пульт")
         statusStrip.addView(tvClock, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * density).toInt() })
-        statusStrip.addView(phoneBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * density).toInt() })
-        statusStrip.addView(remoteBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2))
+        statusStrip.addView(phoneBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2))
         tvStatusStrip = statusStrip
         root.addView(statusStrip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
             topMargin = (10 * density).toInt()
@@ -427,7 +437,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         notificationServer?.start()
         registerDiscovery()
         statusTicker.run()
-        remoteBatteryTicker.run()
     }
 
 
@@ -733,37 +742,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         if (::phoneBatteryStatus.isInitialized) phoneBatteryStatus.setLevel(level)
     }
 
-    private fun updateRemoteBattery() {
-        if (!::remoteBatteryStatus.isInitialized) return
-        val capacity = try {
-            if (Build.VERSION.SDK_INT < 31) null else {
-                val manager = getSystemService(INPUT_SERVICE) as? android.hardware.input.InputManager
-                val devices = manager?.inputDeviceIds?.asSequence()
-                    ?.mapNotNull { id -> manager.getInputDevice(id) }
-                    ?.filter { !it.isVirtual }
-                    ?.toList().orEmpty()
-                android.util.Log.d("DmitryTranslation", "Checking remote/input battery on: " +
-                    devices.joinToString { "${it.name} (sources=${it.sources})" })
-                devices.asSequence().mapNotNull { device ->
-                    try {
-                        val state = device.javaClass.getMethod("getBatteryState").invoke(device) ?: return@mapNotNull null
-                        val present = state.javaClass.getMethod("isPresent").invoke(state) as? Boolean ?: false
-                        if (!present) return@mapNotNull null
-                        val value = state.javaClass.getMethod("getCapacity").invoke(state) as? Float
-                        value?.takeIf { it >= 0f }?.let { (it * 100f).toInt().coerceIn(0, 100) }
-                    } catch (e: Exception) {
-                        android.util.Log.d("DmitryTranslation", "Battery unavailable for ${device.name}: ${e.message}")
-                        null
-                    }
-                }.firstOrNull()
-            }
-        } catch (e: Exception) {
-            android.util.Log.d("DmitryTranslation", "Remote battery information unavailable: ${e.message}")
-            null
-        }
-        remoteBatteryStatus.setLevel(capacity)
-    }
-
     private fun listenVideo() {        try {
             server = ServerSocket(8988)
             while (alive.get()) {
@@ -938,7 +916,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     override fun onDestroy() {
         statusHandler.removeCallbacks(statusTicker)
-        statusHandler.removeCallbacks(remoteBatteryTicker)
         restorePreferredDisplayMode()
         releaseReceiverWifiLock()
         alive.set(false)
