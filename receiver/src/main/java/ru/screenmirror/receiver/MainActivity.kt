@@ -230,11 +230,29 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setShadowLayer(14f, 0f, 0f, 0xFF38C8FF.toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
-            addView(TextView(this@MainActivity).apply {
-                text = "Создатель приложения — Дмитрий Воронин"
-                textSize = 12f
-                gravity = Gravity.CENTER
-                setTextColor(0xFF8DE8FF.toInt())
+            addView(android.widget.LinearLayout(this@MainActivity).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                val caption = TextView(this@MainActivity).apply {
+                    text = "Создатель приложения — Дмитрий Воронин"
+                    textSize = 12f
+                    gravity = Gravity.CENTER
+                    setTextColor(0xFF8DE8FF.toInt())
+                }
+                addView(caption, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+                addView(ImageView(this@MainActivity).apply {
+                    setImageResource(R.drawable.profile_photo)
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    contentDescription = "Фотография создателя приложения Дмитрия Воронина"
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 10 * resources.displayMetrics.density
+                        setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFFB84D.toInt())
+                    }
+                    clipToOutline = true
+                }, android.widget.LinearLayout.LayoutParams(
+                    (68 * resources.displayMetrics.density).toInt(),
+                    (68 * resources.displayMetrics.density).toInt()
+                ))
                 setPadding(0, (2 * resources.displayMetrics.density).toInt(), 0, (10 * resources.displayMetrics.density).toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
             addView(TextView(this@MainActivity).apply {
