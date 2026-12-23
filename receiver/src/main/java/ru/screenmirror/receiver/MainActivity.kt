@@ -52,7 +52,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private val alive = AtomicBoolean(true)
     @Volatile private var renderSurface: Surface? = null
     @Volatile private var videoPaused = false
-    @Volatile private var cinemaMode = false
     @Volatile private var lastVideoWidth = 0
     @Volatile private var lastVideoHeight = 0
     @Volatile private var server: ServerSocket? = null
@@ -434,13 +433,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     private fun updateStreamingChrome() {
         val density = resources.displayMetrics.density
-        val sideInset = if (streamActive && !cinemaMode) (202 * density).toInt() else 0
-        val topInset = if (streamActive && !cinemaMode) (74 * density).toInt() else 0
+        val sideInset = if (streamActive) (202 * density).toInt() else 0
+        val topInset = if (streamActive) (74 * density).toInt() else 0
         (surfaceView.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
             params.leftMargin = sideInset
             params.rightMargin = sideInset
             params.topMargin = topInset
-            params.gravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             surfaceView.layoutParams = params
         }
         (pausedLayer.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
@@ -451,12 +450,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             pausedLayer.layoutParams = params
         }
         val visible = streamActive && activityVisible
-        val showCinemaChrome = visible && !cinemaMode
-        if (::tvStatusStrip.isInitialized) tvStatusStrip.visibility = if (streamActive && cinemaMode) View.GONE else View.VISIBLE
-        snowfallView.sideBandWidthDp = if (streamActive && !cinemaMode) 202 else 0
-        snowfallView.visibility = if (streamActive && cinemaMode) View.GONE else View.VISIBLE
-        notificationPanel.setStreaming(showCinemaChrome)
-        brandingPanel.visibility = if (showCinemaChrome) View.VISIBLE else View.GONE
+        if (::tvStatusStrip.isInitialized) tvStatusStrip.visibility = View.VISIBLE
+        snowfallView.sideBandWidthDp = if (streamActive) 202 else 0
+        snowfallView.visibility = View.VISIBLE
+        notificationPanel.setStreaming(visible)
+        brandingPanel.visibility = if (visible) View.VISIBLE else View.GONE
         brandingStatus.text = if (streamActive) "● ПОДКЛЮЧЕНО" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"
     }
 
@@ -661,10 +659,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         val applyFit: () -> Unit = {
             val screenWidth = rootLayout.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
             val screenHeight = rootLayout.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
-            // Normal mirroring reserves the side bands; cinema mode uses the complete TV viewport.
             val density = resources.displayMetrics.density
-            val sideInset = if (streamActive && !cinemaMode) (202 * density).toInt() else 0
-            val topInset = if (streamActive && !cinemaMode) (74 * density).toInt() else 0
+            val sideInset = if (streamActive) (202 * density).toInt() else 0
+            val topInset = if (streamActive) (74 * density).toInt() else 0
             val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)
             val usableHeight = (screenHeight - topInset).coerceAtLeast(2)
             val scale = minOf(
@@ -674,7 +671,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             val fittedWidth = (videoWidth * scale).toInt().coerceAtLeast(2)
             val fittedHeight = (videoHeight * scale).toInt().coerceAtLeast(2)
             surfaceView.holder.setFixedSize(videoWidth, videoHeight)
-            val videoGravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            val videoGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, videoGravity).apply {
                 leftMargin = sideInset
                 rightMargin = sideInset
@@ -716,8 +713,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         val input = DataInputStream(s.getInputStream())
                         while (alive.get()) {
                             when (input.readInt()) {
-                                7 -> setCinemaMode(true)
-                                8 -> setCinemaMode(false)
                                 2 -> { audioEnabled = true; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\nЗвук включён" } }
                                 3 -> { audioEnabled = false; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\nЗвук выключен" } }
                                 4 -> { videoPaused = false; runOnUiThread { if (activityVisible) { pausedLayer.visibility = View.GONE; status.visibility = View.GONE } } }
@@ -732,16 +727,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 }, "screenmirror-control-client").start()
             }
         } catch (e: Exception) { if (alive.get()) android.util.Log.e("DmitryTranslation", "control listener", e) }
-    }
-
-    private fun setCinemaMode(enabled: Boolean) {
-        if (cinemaMode == enabled) return
-        cinemaMode = enabled
-        runOnUiThread { updateStreamingChrome() }
-        val width = lastVideoWidth
-        val height = lastVideoHeight
-        if (width > 1 && height > 1) fitSurfaceToAspect(width, height)
-        android.util.Log.i("DmitryTranslation", "Cinema mode " + (if (enabled) "enabled" else "disabled") + "; TV viewport=" + rootLayout.width + "x" + rootLayout.height)
     }
 
     private fun updatePhoneBattery(level: Int) {
@@ -783,7 +768,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             server = ServerSocket(8988)
             while (alive.get()) {
                 val client = server!!.accept().apply { keepAlive = true; tcpNoDelay = true }
-                cinemaMode = false
                 streamActive = true
                 runOnUiThread {
                     updateStreamingChrome()
@@ -856,7 +840,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 }
             } finally {
                 streamActive = false
-                cinemaMode = false
                 runOnUiThread { updateStreamingChrome(); restorePreferredDisplayMode() }
                 try { codec?.stop() } catch (_: Exception) {}
                 try { codec?.release() } catch (_: Exception) {}
