@@ -82,8 +82,13 @@ require("attachDialogSnow(dialog)" in phone,
         "Phone dialogs must attach decorative snowfall")
 require("Создатель приложения — Дмитрий Воронин" in phone,
         "Phone creator caption missing")
-for label in ("Звук", "Изображение", "Кино", "Остановить"):
+for label in ("Звук", "Изображение", "Остановить"):
     require(label in service, f"Floating panel action missing: {label}")
+require("Кино" not in service and "cinemaMode" not in service,
+        "Phone floating panel and sender protocol must not contain cinema mode")
+require("panelLabel(" in service and "addPanelRow(picture, 100)" in service and
+        "Включить" in service and "Выключить" in service,
+        "Phone floating panel must show full two-line labels with a wider Image button")
 require("TYPE_APPLICATION_OVERLAY" in service and "FLAG_NOT_FOCUSABLE" in service,
         "Floating panel overlay behavior changed")
 require("root.overlay.add(snowfall)" in service,
@@ -135,18 +140,20 @@ for module in ("sender", "receiver"):
 
 require("attachDialogSnow(dialog)" in tv,
         "TV dialogs must attach decorative snowfall")
-require("sideBandWidthDp = if (streamActive && !cinemaMode) 202 else 0" in tv and
-        "snowfallView.visibility = if (streamActive && cinemaMode) View.GONE else View.VISIBLE" in tv,
+require("sideBandWidthDp = if (streamActive) 202 else 0" in tv and
+        "snowfallView.visibility = View.VISIBLE" in tv,
         "TV stream snowfall must remain confined to side bands")
+require("cinemaMode" not in tv and "setCinemaMode" not in tv and "Кино" not in tv,
+        "TV receiver must not contain cinema mode or its control protocol")
 require("params.leftMargin = sideInset" in tv and "params.rightMargin = sideInset" in tv,
         "TV live video must preserve the central unobstructed area")
 tv_full = read("receiver/src/main/java/ru/screenmirror/receiver/MainActivity.kt")
 require("val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)" in tv_full and
         "leftMargin = sideInset" in tv_full and "rightMargin = sideInset" in tv_full,
         "TV decoder surface must remain fitted inside the central viewport after video sizing")
-require("val videoGravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full and
-        "params.gravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full,
-        "Cinema mode must centre the complete fitted video vertically and horizontally")
+require("val videoGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full and
+        "params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full,
+        "TV mirroring must retain the agreed standard viewport layout")
 require("rootLayout.addOnLayoutChangeListener" in tv_full and
         "rootLayout.post { fitSurfaceToAspect(videoWidth, videoHeight) }" in tv_full and
         "Looper.myLooper() == Looper.getMainLooper()" in tv_full,
