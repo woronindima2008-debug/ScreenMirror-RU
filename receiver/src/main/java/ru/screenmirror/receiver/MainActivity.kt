@@ -413,14 +413,19 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private fun updateStreamingChrome() {
         val density = resources.displayMetrics.density
         val sideInset = if (streamActive) (202 * density).toInt() else 0
+        val topInset = if (streamActive) (62 * density).toInt() else 0
         (surfaceView.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
             params.leftMargin = sideInset
             params.rightMargin = sideInset
+            params.topMargin = topInset
+            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             surfaceView.layoutParams = params
         }
         (pausedLayer.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
             params.leftMargin = sideInset
             params.rightMargin = sideInset
+            params.topMargin = topInset
+            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             pausedLayer.layoutParams = params
         }
         val visible = streamActive && activityVisible
@@ -637,17 +642,20 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 // Fit the source frame only into the remaining central viewport, preserving its aspect ratio.
                 val density = resources.displayMetrics.density
                 val sideInset = if (streamActive) (202 * density).toInt() else 0
+                val topInset = if (streamActive) (62 * density).toInt() else 0
                 val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)
+                val usableHeight = (screenHeight - topInset).coerceAtLeast(2)
                 val scale = minOf(
                     usableWidth.toFloat() / videoWidth.toFloat(),
-                    screenHeight.toFloat() / videoHeight.toFloat()
+                    usableHeight.toFloat() / videoHeight.toFloat()
                 )
                 val fittedWidth = (videoWidth * scale).toInt().coerceAtLeast(2)
                 val fittedHeight = (videoHeight * scale).toInt().coerceAtLeast(2)
                 surfaceView.holder.setFixedSize(videoWidth, videoHeight)
-                surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER).apply {
+                surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
                     leftMargin = sideInset
                     rightMargin = sideInset
+                    topMargin = topInset
                 }
             } finally {
                 ready.countDown()
