@@ -221,16 +221,22 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             setOnFocusChangeListener { _, focused -> applyFocusStyle(focused) }
             setOnClickListener { action() }
         }
-        val column = android.widget.LinearLayout(this).apply {
+        val density = resources.displayMetrics.density
+        val column = FrameLayout(this).apply {
+            clipToOutline = true
+        }
+        val contentColumn = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding((26 * resources.displayMetrics.density).toInt(), (22 * resources.displayMetrics.density).toInt(),
-                (26 * resources.displayMetrics.density).toInt(), (22 * resources.displayMetrics.density).toInt())
+            // Reserve the complete right-hand strip for the large creator portrait.
+            setPadding((26 * density).toInt(), (22 * density).toInt(),
+                (194 * density).toInt(), (22 * density).toInt())
+            minimumHeight = (330 * density).toInt()
             addView(ImageView(this@MainActivity).apply {
                 setImageResource(R.drawable.astronaut_mark)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 contentDescription = "Логотип Dmitry Translation"
-            }, android.widget.LinearLayout.LayoutParams((88 * resources.displayMetrics.density).toInt(), (88 * resources.displayMetrics.density).toInt()))
+            }, android.widget.LinearLayout.LayoutParams((88 * density).toInt(), (88 * density).toInt()))
             addView(TextView(this@MainActivity).apply {
                 text = "Dmitry Translation"
                 textSize = 30f
@@ -239,57 +245,50 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setShadowLayer(14f, 0f, 0f, 0xFF38C8FF.toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
-            addView(android.widget.LinearLayout(this@MainActivity).apply {
-                orientation = android.widget.LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                val caption = TextView(this@MainActivity).apply {
-                    text = "Создатель приложения — Дмитрий Воронин"
-                    textSize = 12f
-                    gravity = Gravity.CENTER
-                    setTextColor(0xFF8DE8FF.toInt())
-                }
-                addView(caption, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
-                addView(ImageView(this@MainActivity).apply {
-                    setImageResource(R.drawable.profile_photo)
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    contentDescription = "Фотография создателя приложения Дмитрия Воронина"
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = 10 * resources.displayMetrics.density
-                        setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFFB84D.toInt())
-                    }
-                    clipToOutline = true
-                }, android.widget.LinearLayout.LayoutParams(
-                    (68 * resources.displayMetrics.density).toInt(),
-                    (68 * resources.displayMetrics.density).toInt()
-                ))
-                setPadding(0, (2 * resources.displayMetrics.density).toInt(), 0, (10 * resources.displayMetrics.density).toInt())
+            addView(TextView(this@MainActivity).apply {
+                text = "Создатель приложения — Дмитрий Воронин"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(0xFF8DE8FF.toInt())
+                setPadding(0, (5 * density).toInt(), 0, (10 * density).toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
             addView(TextView(this@MainActivity).apply {
                 text = "Трансляция экрана и звука"
                 textSize = 16f
                 gravity = Gravity.CENTER
                 setTextColor(0xFFB8EFFF.toInt())
-                setPadding(0, (4 * resources.displayMetrics.density).toInt(), 0, (18 * resources.displayMetrics.density).toInt())
+                setPadding(0, (4 * density).toInt(), 0, (18 * density).toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
             val actions = android.widget.LinearLayout(this@MainActivity).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
             actions.addView(menuButton("▦\nПодключение\nпо QR-коду") { showQrDialog() },
-                android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
-                    rightMargin = (8 * resources.displayMetrics.density).toInt()
+                android.widget.LinearLayout.LayoutParams(0, (88 * density).toInt(), 1f).apply {
+                    rightMargin = (8 * density).toInt()
                 })
             actions.addView(menuButton("⚙\nНастройки") { showTvPermissionsInfo() },
-                android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
-                    leftMargin = (4 * resources.displayMetrics.density).toInt()
-                    rightMargin = (4 * resources.displayMetrics.density).toInt()
+                android.widget.LinearLayout.LayoutParams(0, (88 * density).toInt(), 1f).apply {
+                    leftMargin = (4 * density).toInt()
+                    rightMargin = (4 * density).toInt()
                 })
             actions.addView(menuButton("ⓘ\nО приложении") { showAboutDialog() },
-                android.widget.LinearLayout.LayoutParams(0, (88 * resources.displayMetrics.density).toInt(), 1f).apply {
-                    leftMargin = (8 * resources.displayMetrics.density).toInt()
+                android.widget.LinearLayout.LayoutParams(0, (88 * density).toInt(), 1f).apply {
+                    leftMargin = (8 * density).toInt()
                 })
             addView(actions, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
+        column.addView(contentColumn, FrameLayout.LayoutParams(-1, -2))
+        column.addView(ImageView(this@MainActivity).apply {
+            setImageResource(R.drawable.profile_photo)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "Фотография создателя приложения Дмитрия Воронина"
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 14 * density
+                setStroke((2 * density).toInt(), 0xFFFFB84D.toInt())
+            }
+            clipToOutline = true
+        }, FrameLayout.LayoutParams((176 * density).toInt(), -1, Gravity.END))
         column.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             intArrayOf(0xE8153454.toInt(), 0xE9081730.toInt(), 0xE8030918.toInt())
@@ -297,7 +296,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             cornerRadius = 28f * resources.displayMetrics.density
             setStroke((2f * resources.displayMetrics.density).toInt(), 0xFF38C8FF.toInt())
         }
-        column.elevation = 18f * resources.displayMetrics.density
+        column.elevation = 18f * density
         pairingPanel = column
         root.addView(column, FrameLayout.LayoutParams((860 * resources.displayMetrics.density).toInt(), -2, Gravity.CENTER).apply {
             leftMargin = (20 * resources.displayMetrics.density).toInt()

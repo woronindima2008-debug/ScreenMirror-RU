@@ -108,6 +108,8 @@ require('implementation("androidx.core:core:1.15.0")' in read("sender/build.grad
         "Phone QR scanner must package AndroidX Core for JourneyApps ContextCompat at runtime")
 require("IntentIntegrator(this)" in phone and
         ".setCaptureActivity(DmitryQrCaptureActivity::class.java)" in phone and
+        "android:screenOrientation=\"portrait\"" in read("sender/src/main/AndroidManifest.xml") and
+        "continueToCapture()" in phone and
         "pendingQrLaunch" in phone and
         "requestPermissions(arrayOf(Manifest.permission.CAMERA), cameraPermissionRequest)" in phone and
         "grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED" in phone and
@@ -158,6 +160,8 @@ require("sendBufferSize = 2 * 1024 * 1024" in service and
         "pixels >= 1600L * 900L -> 7_500_000" in service and
         "pixels >= 1280L * 720L -> 5_000_000" in service and
         "info.isHardwareAccelerated" in service and
+        "val fpsOptions = listOf(30)" in service and
+        "MediaFormat.KEY_PRIORITY, 0" in service and
         "MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR" in service,
         "Mirroring video transport must retain the stable 2 MiB length-prefixed protocol, source timestamps and higher quality bitrate tiers")
 require("R.drawable.connection_photo_background" in tv,
@@ -171,7 +175,8 @@ require("DejaVuSans-Bold.ttf" in art_generator and
         "stroke_width=7" in art_generator and
         "stroke_fill=(28, 115, 176, 255)" in art_generator and
         "Strong navy outline" in art_generator and
-        "Translation" in art_generator,
+        "Translation" in art_generator and
+        '("Dmitry", 145, 230), ("Translation", 385, 190)' in art_generator,
         "TV launcher wordmark must use bold high-contrast lettering with a dark outline for downscaled readability")
 for module in ("sender", "receiver"):
     icon = read(f"{module}/src/main/res/drawable/launcher_icon_cosmic.xml")
@@ -226,8 +231,10 @@ require("drawRect(left, top" in tv and "matrix.width" in tv and
         "0xFFFFFFFF.toInt()" in tv and "0xFF064B78.toInt()" in tv and
         "D M T   •   METRO LINK" not in tv,
         "TV pairing QR must retain high-contrast icy white-blue square modules without the unwanted Metro Link heading")
-require("R.drawable.profile_photo" in tv and "Фотография создателя приложения" in tv,
-        "TV main menu must place the creator portrait beside the creator caption")
+require("R.drawable.profile_photo" in tv and "Фотография создателя приложения" in tv and
+        "FrameLayout.LayoutParams((176 * density).toInt(), -1, Gravity.END)" in tv and
+        "(194 * density).toInt()" in tv,
+        "TV main menu must show a large full-height creator portrait on the right without covering menu content")
 require("pendingQrLaunch" in phone and
         "setCaptureActivity(DmitryQrCaptureActivity::class.java)" in phone and
         "if (requestCode == cameraPermissionRequest)" in phone,

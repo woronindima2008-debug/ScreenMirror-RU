@@ -577,7 +577,9 @@ class MirrorService : Service() {
             }
         // Automatically step down only when no available encoder supports a higher mode.
         val bounds = listOf(1920 to 1080, 1600 to 900, 1280 to 720, 960 to 540, 640 to 360)
-        val fpsOptions = if (refreshRate >= 55f) listOf(60, 30) else listOf(30)
+        // Favor a stable, detailed stream over 60 fps: on Wi-Fi, 60 fps can
+        // saturate the encoder/network path and make the picture temporarily soften.
+        val fpsOptions = listOf(30)
         for ((maxW, maxH) in bounds) {
             val scale = minOf(1f, maxW.toFloat() / sourceWidth, maxH.toFloat() / sourceHeight)
             val width = ((sourceWidth * scale).toInt() / 2) * 2
@@ -600,6 +602,8 @@ class MirrorService : Service() {
                         setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
                         setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
                         setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+                        // Ask Android to schedule this encoder for real-time screen capture.
+                        if (Build.VERSION.SDK_INT >= 23) setInteger(MediaFormat.KEY_PRIORITY, 0)
                         setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
                         if (capabilities.encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)) {
                             setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)

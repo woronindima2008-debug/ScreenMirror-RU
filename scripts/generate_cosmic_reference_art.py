@@ -72,9 +72,11 @@ if module == "receiver":
 
     wordmark = Image.new("RGBA", (1280, 720), (0, 0, 0, 0))
     wd = ImageDraw.Draw(wordmark)
-    area_left, area_right = 315, 1195
+    # Keep the wordmark entirely to the right of the astronaut emblem, and use
+    # most of the available banner height so it remains readable at launcher size.
+    area_left, area_right = 300, 1260
 
-    for label, y, preferred_size in [("Dmitry", 190, 174), ("Translation", 365, 142)]:
+    for label, y, preferred_size in [("Dmitry", 145, 230), ("Translation", 385, 190)]:
         size = preferred_size
         font = ImageFont.truetype(font_bold, size)
         bbox = wd.textbbox((0, 0), label, font=font)

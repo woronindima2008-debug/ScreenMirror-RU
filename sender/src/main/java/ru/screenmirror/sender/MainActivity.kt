@@ -428,8 +428,14 @@ class MainActivity : Activity() {
         if (scan != null) {
             if (scan.contents?.startsWith("screenmirror://") == true) {
                 val hostPort = scan.contents.removePrefix("screenmirror://")
-                address.setText(hostPort.substringBefore(":"))
-                status.text = "Телевизор выбран по QR-коду"
+                val host = hostPort.substringBefore(":").trim()
+                if (host.isNotEmpty()) {
+                    address.setText(host)
+                    status.text = "Телевизор выбран. Запрашиваем разрешение на трансляцию…"
+                    continueToCapture()
+                } else {
+                    status.text = "QR-код не содержит адрес телевизора"
+                }
             } else if (scan.contents != null) status.text = "Это не QR-код DmitryTranslation"
             return
         }
