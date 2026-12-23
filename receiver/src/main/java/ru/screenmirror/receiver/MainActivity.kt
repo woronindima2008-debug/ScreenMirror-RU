@@ -68,8 +68,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var brandingPanel: View
     private lateinit var brandingStatus: TextView
     private lateinit var tvClock: TextView
-    private lateinit var phoneBatteryStatus: TextView
-    private lateinit var remoteBatteryStatus: TextView
+    private lateinit var phoneBatteryStatus: BatteryStatusView
+    private lateinit var remoteBatteryStatus: BatteryStatusView
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusTicker = object : Runnable {
         override fun run() {
@@ -382,8 +382,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             }
         }
         tvClock = statusChip("00:00")
-        phoneBatteryStatus = statusChip("▣ Телефон — ожидаем")
-        remoteBatteryStatus = statusChip("▯ Пульт — проверка")
+        phoneBatteryStatus = BatteryStatusView(this, "Телефон")
+        remoteBatteryStatus = BatteryStatusView(this, "Пульт")
         statusStrip.addView(tvClock, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * density).toInt() })
         statusStrip.addView(phoneBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * density).toInt() })
         statusStrip.addView(remoteBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2))
@@ -561,7 +561,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             try {
                 val matrix = MultiFormatWriter().encode("screenmirror://$ip:8988", BarcodeFormat.QR_CODE, 420, 420)
                 val pixels = IntArray(420 * 420)
-                for (y in 0 until 420) for (x in 0 until 420) pixels[y * 420 + x] = if (matrix[x, y]) 0xFF061A32.toInt() else 0xFFB8EFFF.toInt()
+                for (y in 0 until 420) for (x in 0 until 420) pixels[y * 420 + x] = if (matrix[x, y]) 0xFF07365C.toInt() else 0xFFEAFBFF.toInt()
                 qrView.setImageBitmap(Bitmap.createBitmap(pixels, 420, 420, Bitmap.Config.ARGB_8888))
                 status.text = "Dmitry Translation\nАдрес телевизора: $ip"
             } catch (e: Exception) { android.util.Log.w("DmitryTranslation", "QR generation failed", e) }
@@ -710,7 +710,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun updatePhoneBattery(level: Int) {
-        if (::phoneBatteryStatus.isInitialized) phoneBatteryStatus.text = "▣ Телефон  $level%"
+        if (::phoneBatteryStatus.isInitialized) phoneBatteryStatus.setLevel(level)
     }
 
     private fun updateRemoteBattery() {
@@ -718,23 +718,30 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         val capacity = try {
             if (Build.VERSION.SDK_INT < 31) null else {
                 val manager = getSystemService(INPUT_SERVICE) as? android.hardware.input.InputManager
-                manager?.inputDeviceIds?.asSequence()
-                    ?.mapNotNull { manager?.getInputDevice(it) }
-                    ?.filter { !it.isVirtual && (it.sources and InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD }
-                    ?.mapNotNull { device ->
-                        val state = device.javaClass.getMethod("getBatteryState").invoke(device)
+                val devices = manager?.inputDeviceIds?.asSequence()
+                    ?.mapNotNull { id -> manager.getInputDevice(id) }
+                    ?.filter { !it.isVirtual }
+                    ?.toList().orEmpty()
+                android.util.Log.d("DmitryTranslation", "Checking remote/input battery on: " +
+                    devices.joinToString { "${it.name} (sources=${it.sources})" })
+                devices.asSequence().mapNotNull { device ->
+                    try {
+                        val state = device.javaClass.getMethod("getBatteryState").invoke(device) ?: return@mapNotNull null
                         val present = state.javaClass.getMethod("isPresent").invoke(state) as? Boolean ?: false
-                        if (!present) null else {
-                            val value = state.javaClass.getMethod("getCapacity").invoke(state) as? Float
-                            value?.takeIf { it >= 0f }?.let { (it * 100f).toInt().coerceIn(0, 100) }
-                        }
-                    }?.firstOrNull()
+                        if (!present) return@mapNotNull null
+                        val value = state.javaClass.getMethod("getCapacity").invoke(state) as? Float
+                        value?.takeIf { it >= 0f }?.let { (it * 100f).toInt().coerceIn(0, 100) }
+                    } catch (e: Exception) {
+                        android.util.Log.d("DmitryTranslation", "Battery unavailable for ${device.name}: ${e.message}")
+                        null
+                    }
+                }.firstOrNull()
             }
         } catch (e: Exception) {
             android.util.Log.d("DmitryTranslation", "Remote battery information unavailable: ${e.message}")
             null
         }
-        remoteBatteryStatus.text = capacity?.let { "▯ Пульт  $it%" } ?: "▯ Пульт  нет данных"
+        remoteBatteryStatus.setLevel(capacity)
     }
 
     private fun listenVideo() {        try {
