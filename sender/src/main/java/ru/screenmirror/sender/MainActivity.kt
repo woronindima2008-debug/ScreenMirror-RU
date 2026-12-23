@@ -69,9 +69,35 @@ class MainActivity : Activity() {
             intArrayOf(0xF5153454.toInt(), fill, 0xF5061226.toInt())
         ).apply { cornerRadius = radius * resources.displayMetrics.density; setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFF31C8FF.toInt()) }
         fun emberButton(label: String, action: () -> Unit) = Button(this).apply {
-            text = label; setTextColor(0xFFE7F7FF.toInt()); textSize = 15f
-            background = emberSurface(14f, 0xFF102947.toInt()); isAllCaps = false
-            setPadding(pad, pad / 2, pad, pad / 2); elevation = 5f
+            text = label
+            setTextColor(0xFFE7F7FF.toInt())
+            textSize = 15f
+            isAllCaps = false
+            isFocusable = true
+            isFocusableInTouchMode = false
+            backgroundTintList = null
+            stateListAnimator = null
+            setPadding(pad, pad / 2, pad, pad / 2)
+            fun focusBackground(focused: Boolean) = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                if (focused) intArrayOf(0xFF3B270F.toInt(), 0xFF153B61.toInt(), 0xFF07152C.toInt())
+                else intArrayOf(0xFF153454.toInt(), 0xFF102947.toInt(), 0xFF061226.toInt())
+            ).apply {
+                cornerRadius = 14f * resources.displayMetrics.density
+                setStroke(
+                    ((if (focused) 4f else 1.5f) * resources.displayMetrics.density).toInt(),
+                    if (focused) 0xFFFFA52E.toInt() else 0xFF31C8FF.toInt()
+                )
+            }
+            fun applyFocus(focused: Boolean) {
+                background = focusBackground(focused)
+                setTextColor(if (focused) 0xFFFFFFFF.toInt() else 0xFFE7F7FF.toInt())
+                scaleX = if (focused) 1.025f else 1f
+                scaleY = if (focused) 1.025f else 1f
+                elevation = (if (focused) 12f else 5f) * resources.displayMetrics.density
+            }
+            applyFocus(false)
+            setOnFocusChangeListener { _, focused -> applyFocus(focused) }
             setOnClickListener { action() }
         }
         val layout = LinearLayout(this).apply {
@@ -172,17 +198,47 @@ class MainActivity : Activity() {
             addView(layout, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
         root.addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -1))
-        root.addView(SnowfallView(this), android.widget.FrameLayout.LayoutParams(-1, -1))
+        val snowfall = SnowfallView(this).apply {
+            isClickable = false
+            isLongClickable = false
+            isFocusable = false
+            isFocusableInTouchMode = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        root.addView(snowfall, android.widget.FrameLayout.LayoutParams(-1, -1))
         applyFrostText(root)
         setContentView(root)
+        layout.post { layout.getChildAt(3)?.requestFocus() }
     }
 
 
     private fun launchQrScanner() {
-        IntentIntegrator(this)
-            .setPrompt("Наведите камеру на QR-код DmitryTranslation на телевизоре")
-            .setBeepEnabled(false)
-            .initiateScan()
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            android.widget.Toast.makeText(this, "На этом устройстве нет камеры для сканирования QR-кода. Установите ТВ-версию приёмника.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            IntentIntegrator(this)
+                .setPrompt("Наведите камеру на QR-код DmitryTranslation на телевизоре")
+                .setBeepEnabled(false)
+                .initiateScan()
+        } catch (e: Exception) {
+            android.util.Log.e("DmitryTranslation", "QR scanner unavailable", e)
+            android.widget.Toast.makeText(this, "Не удалось открыть сканер QR-кода на этом устройстве.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun openSystemSettings(intent: Intent, requestCode: Int? = null) {
+        try {
+            if (intent.resolveActivity(packageManager) == null) {
+                android.widget.Toast.makeText(this, "Эти системные настройки недоступны на данном устройстве. Для телевизора установите ТВ-версию приёмника.", android.widget.Toast.LENGTH_LONG).show()
+                return
+            }
+            if (requestCode == null) startActivity(intent) else startActivityForResult(intent, requestCode)
+        } catch (e: Exception) {
+            android.util.Log.w("DmitryTranslation", "Cannot open system settings: ${intent.action}", e)
+            android.widget.Toast.makeText(this, "Не удалось открыть системные настройки на данном устройстве.", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showPermissionsPanel() {
@@ -231,30 +287,30 @@ class MainActivity : Activity() {
             if (!camera) {
                 permissionPanelReturn = true
                 requestPermissions(arrayOf(Manifest.permission.CAMERA), cameraPermissionRequest)
-            } else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            } else openSystemSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
         addRow("Микрофон", "Нужен для передачи звука вместе с изображением.", mic, "Разрешить") {
             if (!mic) {
                 permissionPanelReturn = true
                 requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), panelMicPermissionRequest)
-            } else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            } else openSystemSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
         addRow("Уведомления", "Нужны для видимого уведомления активной трансляции (Android 13+).", notifications, "Разрешить") {
             if (Build.VERSION.SDK_INT >= 33 && !notifications) {
                 permissionPanelReturn = true
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), panelNotificationPermissionRequest)
-            } else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            } else openSystemSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
         }
         val listenerEnabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")?.contains(packageName) == true
         addRow("Уведомления на телевизоре", "Разрешите доступ к уведомлениям, чтобы показывать их на ТВ. Удаление на ТВ не удаляет уведомление с телефона.", listenerEnabled, "Открыть настройки") {
             permissionPanelReturn = true
-            startActivityForResult(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), panelPowerSettingsRequest)
+            openSystemSettings(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), panelPowerSettingsRequest)
         }
         addRow("Плавающая кнопка", "Разрешение на отображение поверх других приложений.", overlay, "Включить") {
-            startActivityForResult(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), panelOverlaySettingsRequest)
+            openSystemSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), panelOverlaySettingsRequest)
         }
         addRow("Работа в фоне", "Исключение из оптимизации батареи может помочь прошивке не останавливать трансляцию. Это не гарантирует обход ограничений производителя.", power, "Настроить") {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) startActivityForResult(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), panelPowerSettingsRequest)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) openSystemSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), panelPowerSettingsRequest)
         }
         content.addView(TextView(this).apply {
             text = "Автозапуск и дополнительные ограничения фона зависят от производителя телефона. Если прошивка предлагает отдельные настройки автозапуска или фоновой активности, их нужно разрешить вручную. Приложение не может включить их без вашего участия."
