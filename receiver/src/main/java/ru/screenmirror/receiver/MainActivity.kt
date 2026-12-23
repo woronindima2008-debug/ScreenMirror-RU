@@ -560,16 +560,22 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             try {
                 val screenWidth = rootLayout.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
                 val screenHeight = rootLayout.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
-                // Fit the complete phone frame inside the TV screen. Keep the source aspect ratio;
-                // the root background is black, so only the smallest required letterbox bars remain.
+                // During mirroring reserve the two side bands for snowfall, notifications and branding.
+                // Fit the source frame only into the remaining central viewport, preserving its aspect ratio.
+                val density = resources.displayMetrics.density
+                val sideInset = if (streamActive) (202 * density).toInt() else 0
+                val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)
                 val scale = minOf(
-                    screenWidth.toFloat() / videoWidth.toFloat(),
+                    usableWidth.toFloat() / videoWidth.toFloat(),
                     screenHeight.toFloat() / videoHeight.toFloat()
                 )
                 val fittedWidth = (videoWidth * scale).toInt().coerceAtLeast(2)
                 val fittedHeight = (videoHeight * scale).toInt().coerceAtLeast(2)
                 surfaceView.holder.setFixedSize(videoWidth, videoHeight)
-                surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER)
+                surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER).apply {
+                    leftMargin = sideInset
+                    rightMargin = sideInset
+                }
             } finally {
                 ready.countDown()
             }
