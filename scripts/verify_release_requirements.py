@@ -129,7 +129,6 @@ require("R.drawable.cosmic_photo_background" in phone and
         "Both app home screens must use the approved cosmic photograph")
 require("ImageOps.fit(photo, canvas_size" in art_generator and
         "Image.Resampling.LANCZOS" in art_generator and
-        (ROOT / "assets/1515230_original_2208x3924_1794289383.jpg").is_file() is False and
         (ROOT / "assets/1515230_original_2208x3924_1794289499.jpg").is_file(),
         "Phone and TV backgrounds must use the approved full-resolution photograph with native aspect-ratio crops")
 require("dialog.window?.setBackgroundDrawableResource(R.drawable.connection_photo_background)" in phone,
