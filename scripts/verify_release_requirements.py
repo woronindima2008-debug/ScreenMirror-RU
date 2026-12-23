@@ -100,10 +100,14 @@ require("openSystemSettings(intent" in phone and "intent.resolveActivity(package
         "Unsupported system settings must not crash the sender app")
 require("FEATURE_CAMERA_ANY" in phone and "QR scanner unavailable" in phone,
         "QR scanning must fail safely on devices without a camera")
-require("IntentIntegrator(this)" in phone and "setCaptureActivity(" not in phone and
-        "DmitryQrCaptureActivity" not in phone and "pendingQrLaunch" not in phone and
-        "Manifest.permission.CAMERA" in phone,
-        "Phone QR scanner must use the library's stable CaptureActivity permission flow")
+require("IntentIntegrator(this)" in phone and
+        ".setCaptureActivity(CaptureActivity::class.java)" in phone and
+        "import com.journeyapps.barcodescanner.CaptureActivity" in phone and
+        "pendingQrLaunch" in phone and
+        "requestPermissions(arrayOf(Manifest.permission.CAMERA), cameraPermissionRequest)" in phone and
+        "grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED" in phone and
+        "DmitryQrCaptureActivity" not in phone,
+        "Phone QR scanner must request CAMERA permission before launching the bundled JourneyApps CaptureActivity")
 
 require("SnowfallView(this)" in tv and "applyFrostText(root)" in tv,
         "TV main screen must include snowfall and frost typography")
@@ -202,9 +206,10 @@ require("drawRect(left, top" in tv and "matrix.width" in tv and
         "TV pairing QR must use high-contrast icy white-blue square modules inside the branded Metro Link frame")
 require("R.drawable.profile_photo" in tv and "Фотография создателя приложения" in tv,
         "TV main menu must place the creator portrait beside the creator caption")
-require("Let JourneyApps CaptureActivity own the first-run camera permission flow" in phone and
-        "window.decorView.post" not in phone and "shouldLaunchScanner" not in phone,
-        "Phone QR scanner must use the stable library-managed first-run camera permission flow")
+require("pendingQrLaunch" in phone and
+        "setCaptureActivity(CaptureActivity::class.java)" in phone and
+        "if (requestCode == cameraPermissionRequest)" in phone,
+        "Phone QR scanner must resume safely after the runtime camera permission result")
 require("writeInt(6)" in service and "BatteryManager.EXTRA_LEVEL" in service and
         "6 ->" in tv,
         "Phone battery percentage must be sent to the TV during mirroring")
