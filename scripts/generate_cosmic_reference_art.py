@@ -35,9 +35,13 @@ if cosmic_crop.width < 300 or connection_crop.width < 300:
 # Keep the composition from the approved mockup and render it at native app
 # resource dimensions. This is a deliberate resample of the approved artwork,
 # not a newly invented star/snow background.
-background = cosmic_crop.resize((W, H), Image.Resampling.LANCZOS)
+background = cosmic_crop.resize((W, H), Image.Resampling.LANCZOS).filter(
+    ImageFilter.UnsharpMask(radius=1.6, percent=125, threshold=3)
+)
 background.save(out / "cosmic_photo_background.png", format="PNG", optimize=True)
-connection_background = connection_crop.resize((W, H), Image.Resampling.LANCZOS)
+connection_background = connection_crop.resize((W, H), Image.Resampling.LANCZOS).filter(
+    ImageFilter.UnsharpMask(radius=1.4, percent=115, threshold=3)
+)
 connection_background.save(out / "connection_photo_background.png", format="PNG", optimize=True)
 
 # Preserve the exact approved astronaut artwork from the supplied menu reference.
