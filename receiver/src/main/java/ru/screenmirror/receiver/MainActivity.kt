@@ -348,6 +348,41 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             bottomMargin = (14 * density).toInt()
         })
         brandingPanel.visibility = View.GONE
+
+        // TV-only status strip: local TV clock, phone battery and remote battery.
+        fun statusChip(label: String): TextView = TextView(this).apply {
+            text = label
+            textSize = 14f
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTextColor(0xFFE7F7FF.toInt())
+            setPadding((14 * density).toInt(), (9 * density).toInt(), (14 * density).toInt(), (9 * density).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 14 * density
+                setColor(0xE8173554.toInt())
+                setStroke((1 * density).toInt(), 0xFF38C8FF.toInt())
+            }
+        }
+        val statusStrip = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding((8 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (4 * density).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 18 * density
+                setColor(0x99030D1D.toInt())
+                setStroke((1 * density).toInt(), 0x8838C8FF.toInt())
+            }
+        }
+        tvClock = statusChip("00:00")
+        phoneBatteryStatus = statusChip("▣ Телефон — ожидаем")
+        remoteBatteryStatus = statusChip("▯ Пульт — проверка")
+        statusStrip.addView(tvClock, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * density).toInt() })
+        statusStrip.addView(phoneBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * density).toInt() })
+        statusStrip.addView(remoteBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2))
+        root.addView(statusStrip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+            topMargin = (10 * density).toInt()
+        })
+
         snowfallView = SnowfallView(this)
         root.addView(snowfallView, FrameLayout.LayoutParams(-1, -1))
         applyFrostText(root)
