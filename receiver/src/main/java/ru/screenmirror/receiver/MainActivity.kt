@@ -98,7 +98,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         super.onResume()
         activityVisible = true
         if (streamActive) {
-            // Never place decorative artwork behind a live stream.
+            // Keep the cosmic artwork visible in the side bands around the live video.
             backgroundView.visibility = View.VISIBLE
             backgroundShade.visibility = View.VISIBLE
             surfaceView.visibility = View.VISIBLE
