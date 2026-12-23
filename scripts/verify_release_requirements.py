@@ -193,8 +193,8 @@ require("val usableWidth = (screenWidth - leftInset - rightInset).coerceAtLeast(
         "FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER)" in tv_full,
         "TV decoder surface must be aspect-fitted and centered in the space between the side rails")
 require("params.gravity = Gravity.CENTER" in tv_full and
-        "params.bottomMargin = verticalInset" in tv_full,
-        "TV mirroring and paused layer must remain centered within the side-rail viewport")
+        "params.topMargin = 0" in tv_full and "params.bottomMargin = 0" in tv_full,
+        "TV mirroring and paused layer must remain centered within the side-rail viewport without vertical inset")
 require("rootLayout.addOnLayoutChangeListener" in tv_full and
         "rootLayout.post { fitSurfaceToAspect(videoWidth, videoHeight) }" in tv_full and
         "Looper.myLooper() == Looper.getMainLooper()" in tv_full,
