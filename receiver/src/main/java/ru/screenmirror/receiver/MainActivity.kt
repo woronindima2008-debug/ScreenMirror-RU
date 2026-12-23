@@ -470,7 +470,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             params.leftMargin = sideInset
             params.rightMargin = sideInset
             params.topMargin = topInset
-            params.gravity = Gravity.CENTER
+            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             pausedLayer.layoutParams = params
         }
         val visible = streamActive && activityVisible

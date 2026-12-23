@@ -176,7 +176,7 @@ require("val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)" in tv
         "leftMargin = sideInset" in tv_full and "rightMargin = sideInset" in tv_full,
         "TV decoder surface must be aspect-fitted to the complete screen viewport")
 require("val videoGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full and
-        "params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full,
+        tv_full.count("params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL") >= 2,
         "TV mirroring must retain the agreed standard viewport layout")
 require("rootLayout.addOnLayoutChangeListener" in tv_full and
         "rootLayout.post { fitSurfaceToAspect(videoWidth, videoHeight) }" in tv_full and
