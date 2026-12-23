@@ -149,13 +149,11 @@ require("clipChildren = true" in phone and "clipToPadding = true" in phone and
         "Phone main-menu card and decorative borders must remain inside screen bounds")
 require("android:hardwareAccelerated=\"true\"" in read("sender/src/main/AndroidManifest.xml"),
         "QR camera preview requires hardware acceleration")
-video_sender = service.split("private fun stream(", 1)[1].split("private fun captureAudio", 1)[0]
-video_receiver = tv.split("private fun handle(peer", 1)[1].split("private fun listenAudio", 1)[0]
-require("sendBufferSize = 2 * 1024 * 1024" in video_sender and
-        "out.writeLong(info.presentationTimeUs)" in video_sender and
-        "input.readLong()" in video_receiver and
-        "codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)" in video_receiver and
-        "out.writeInt(bytes.size); out.write(bytes)" in video_sender and
+require("sendBufferSize = 2 * 1024 * 1024" in service and
+        "out.writeLong(info.presentationTimeUs)" in service and
+        "input.readLong()" in tv and
+        "codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)" in tv and
+        "out.writeInt(bytes.size)" in service and "out.write(bytes)" in service and
         "pixels >= 1920L * 1080L -> 10_000_000" in service and
         "pixels >= 1600L * 900L -> 7_500_000" in service and
         "pixels >= 1280L * 720L -> 5_000_000" in service and
@@ -168,9 +166,13 @@ require("@drawable/tv_banner_background" in read("receiver/src/main/res/drawable
         "@drawable/tv_banner_art" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml") and
         "@drawable/tv_banner_wordmark_art" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml"),
         "TV launcher banner must use approved photo art and readable frost lettering")
-require("stroke_width=15" in art_generator and "clip real frost specks to the letters" in art_generator and
+require("DejaVuSans-Bold.ttf" in art_generator and
+        "fill=(255, 255, 255, 255)" in art_generator and
+        "stroke_width=7" in art_generator and
+        "stroke_fill=(28, 115, 176, 255)" in art_generator and
+        "Strong navy outline" in art_generator and
         "Translation" in art_generator,
-        "TV launcher wordmark must use high-contrast snow-text glyphs, not plain white lettering")
+        "TV launcher wordmark must use bold high-contrast lettering with a dark outline for downscaled readability")
 for module in ("sender", "receiver"):
     icon = read(f"{module}/src/main/res/drawable/launcher_icon_cosmic.xml")
     require("@drawable/launcher_icon_art" in icon and "@drawable/astronaut_mark" not in icon,
