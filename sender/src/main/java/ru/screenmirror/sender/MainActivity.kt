@@ -222,6 +222,9 @@ class MainActivity : Activity() {
         }
         try {
             IntentIntegrator(this)
+                .setCaptureActivity(DmitryQrCaptureActivity::class.java)
+                .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE_TYPES)
+                .setOrientationLocked(false)
                 .setPrompt("Наведите камеру на QR-код DmitryTranslation на телевизоре")
                 .setBeepEnabled(false)
                 .initiateScan()
