@@ -66,6 +66,22 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var notificationPanel: TvNotificationPanel
     private lateinit var brandingPanel: View
     private lateinit var brandingStatus: TextView
+    private lateinit var tvClock: TextView
+    private lateinit var phoneBatteryStatus: TextView
+    private lateinit var remoteBatteryStatus: TextView
+    private val statusHandler = Handler(Looper.getMainLooper())
+    private val statusTicker = object : Runnable {
+        override fun run() {
+            if (::tvClock.isInitialized) tvClock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            statusHandler.postDelayed(this, 1000L)
+        }
+    }
+    private val remoteBatteryTicker = object : Runnable {
+        override fun run() {
+            updateRemoteBattery()
+            statusHandler.postDelayed(this, 15000L)
+        }
+    }
     private var notificationServer: NotificationSocketServer? = null
 
 
