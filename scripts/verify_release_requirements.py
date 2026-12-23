@@ -219,7 +219,7 @@ require("drawRect(left, top" in tv and "matrix.width" in tv and
 require("R.drawable.profile_photo" in tv and "Фотография создателя приложения" in tv,
         "TV main menu must place the creator portrait beside the creator caption")
 require("pendingQrLaunch" in phone and
-        "setCaptureActivity(CaptureActivity::class.java)" in phone and
+        "setCaptureActivity(DmitryQrCaptureActivity::class.java)" in phone and
         "if (requestCode == cameraPermissionRequest)" in phone,
         "Phone QR scanner must resume safely after the runtime camera permission result")
 require("writeInt(6)" in service and "BatteryManager.EXTRA_LEVEL" in service and
