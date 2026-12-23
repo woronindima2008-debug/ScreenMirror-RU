@@ -170,18 +170,22 @@ require("snowfallView.sideBandWidthDp = 128" in tv and
         "TV stream must retain the approved cosmic side bands and snowfall")
 require("cinemaMode" not in tv and "setCinemaMode" not in tv and "Кино" not in tv,
         "TV receiver must not contain cinema mode or its control protocol")
-require("val sideInset = (128 * density).toInt()" in tv and
-        "val topInset = (116 * density).toInt()" in tv and
-        "params.leftMargin = sideInset" in tv and "params.rightMargin = sideInset" in tv,
-        "TV live video must use the largest aspect-fitted viewport below the clock and between the cosmic side bands")
+require("val leftInset = (250 * density).toInt()" in tv and
+        "val rightInset = (202 * density).toInt()" in tv and
+        "val verticalInset = (24 * density).toInt()" in tv and
+        "params.gravity = Gravity.CENTER" in tv and
+        "tvStatusStrip.visibility = if (visible) View.VISIBLE else View.GONE" in tv and
+        "tvRightPanel.visibility = if (visible) View.VISIBLE else View.GONE" in tv,
+        "TV live video must remain centered between the left clock/notifications rail and right phone-battery/profile rail")
 tv_full = read("receiver/src/main/java/ru/screenmirror/receiver/MainActivity.kt")
-require("val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)" in tv_full and
-        "val usableHeight = (screenHeight - topInset).coerceAtLeast(2)" in tv_full and
-        "leftMargin = sideInset" in tv_full and "rightMargin = sideInset" in tv_full,
-        "TV decoder surface must be aspect-fitted to the complete screen viewport")
-require("val videoGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full and
-        tv_full.count("params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL") >= 2,
-        "TV mirroring must retain the agreed standard viewport layout")
+require("val usableWidth = (screenWidth - leftInset - rightInset).coerceAtLeast(2)" in tv_full and
+        "val usableHeight = (screenHeight - verticalInset * 2).coerceAtLeast(2)" in tv_full and
+        "leftMargin = leftInset" in tv_full and "rightMargin = rightInset" in tv_full and
+        "FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER)" in tv_full,
+        "TV decoder surface must be aspect-fitted and centered in the space between the side rails")
+require("params.gravity = Gravity.CENTER" in tv_full and
+        "params.bottomMargin = verticalInset" in tv_full,
+        "TV mirroring and paused layer must remain centered within the side-rail viewport")
 require("rootLayout.addOnLayoutChangeListener" in tv_full and
         "rootLayout.post { fitSurfaceToAspect(videoWidth, videoHeight) }" in tv_full and
         "Looper.myLooper() == Looper.getMainLooper()" in tv_full,
@@ -195,8 +199,10 @@ clock_view = read("receiver/src/main/java/ru/screenmirror/receiver/MetroNixieClo
 require("MetroNixieClockView" in tv and "tvClock.update(Date())" in tv and
         "HH:mm:ss" in clock_view and "EEEE" in clock_view and
         "drawRoundRect" in clock_view and "drawText" in clock_view and
-        "0xFFFFA34B" in clock_view,
-        "TV must display the approved Metro 2033 Nixie-tube clock with seconds and full date")
+        "0xFFFFA34B" in clock_view and
+        "desiredWidth = (250f * density)" in clock_view and
+        "desiredHeight = (82f * density)" in clock_view,
+        "TV must display the compact Metro 2033 Nixie clock with seconds and full date in the left side rail")
 require("phoneBatteryStatus" in tv and "remoteBatteryStatus" not in tv and
         "remoteBatteryTicker" not in tv and "updateRemoteBattery" not in tv,
         "TV must show phone battery only and completely omit unavailable remote battery")
