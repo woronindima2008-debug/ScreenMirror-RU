@@ -104,7 +104,7 @@ require("openSystemSettings(intent" in phone and "intent.resolveActivity(package
         "Unsupported system settings must not crash the sender app")
 require("FEATURE_CAMERA_ANY" in phone and "QR scanner unavailable" in phone,
         "QR scanning must fail safely on devices without a camera")
-require('implementation("androidx.core:core:1.15.0")' in sender_gradle,
+require('implementation("androidx.core:core:1.15.0")' in read("sender/build.gradle.kts"),
         "Phone QR scanner must package AndroidX Core for JourneyApps ContextCompat at runtime")
 require("IntentIntegrator(this)" in phone and
         ".setCaptureActivity(DmitryQrCaptureActivity::class.java)" in phone and
