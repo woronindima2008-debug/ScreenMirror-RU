@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Release guardrails for the agreed Dmitry Translation phone/TV feature set.
+
+These checks are intentionally structural: they catch accidental omissions in
+source/resources before APK creation. They do not replace device-level testing.
+"""
+from pathlib import Path
+import hashlib
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+errors = []
+
+def read(path):
+    p = ROOT / path
+    if not p.is_file():
+        errors.append(f"Missing required file: {path}")
+        return ""
+    return p.read_text(encoding="utf-8")
+
+def require(condition, message):
+    if not condition:
+        errors.append(message)
+
+def xml(path):
+    raw = read(path)
+    if not raw:
+        return None
+    try:
+        return ET.fromstring(raw)
+    except ET.ParseError as exc:
+        errors.append(f"Invalid XML {path}: {exc}")
+        return None
+
+# Both variants must declare their expected entry points and share the snowfall implementation.
+for module in ("sender", "receiver"):
+    manifest = xml(f"{module}/src/main/AndroidManifest.xml")
+    require(manifest is not None, f"{module}: Android manifest must parse")
+    if manifest is not None:
+        app = manifest.find("application")
+        require(app is not None, f"{module}: application element missing")
+        if app is not None:
+            require(app.get(ANDROID + "label") == "Dmitry Translation",
+                    f"{module}: application label changed")
+        activity = manifest.find("./application/activity")
+        require(activity is not None, f"{module}: launcher activity missing")
+        if activity is not None:
+            cats = [e.get(ANDROID + "name") for f in activity.findall("intent-filter")
+                    for e in f.findall("category")]
+            expected = "android.intent.category.LAUNCHER"
+            require(expected in cats, f"{module}: launcher category missing")
+            if module == "receiver":
+                require("android.intent.category.LEANBACK_LAUNCHER" in cats,
+                        "TV: LEANBACK_LAUNCHER category missing")
+                require(app is not None and app.get(ANDROID + "banner") == "@drawable/tv_banner_cosmic",
+                        "TV: application banner resource missing")
+                require(activity.get(ANDROID + "banner") == "@drawable/tv_banner_cosmic",
+                        "TV: activity banner resource missing")
+
+snow_sender = read("sender/src/main/java/ru/screenmirror/snow/SnowfallView.kt")
+snow_receiver = read("receiver/src/main/java/ru/screenmirror/snow/SnowfallView.kt")
+require(bool(snow_sender) and snow_sender == snow_receiver,
+        "Phone and TV must use the same snowfall implementation")
+require("postInvalidateOnAnimation()" in snow_sender and "isClickable = false" in snow_sender,
+        "Snowfall must animate and remain non-interactive")
+
+phone = read("sender/src/main/java/ru/screenmirror/sender/MainActivity.kt")
+service = read("sender/src/main/java/ru/screenmirror/sender/MirrorService.kt")
+tv = read("receiver/src/main/java/ru/screenmirror/receiver/MainActivity.kt")
+notifications = read("receiver/src/main/java/ru/screenmirror/receiver/TvNotificationPanel.kt")
+
+require("SnowfallView(this)" in phone and "applyFrostText(root)" in phone,
+        "Phone main screen must include snowfall and frost typography")
+require("attachDialogSnow(dialog)" in phone,
+        "Phone dialogs must attach decorative snowfall")
+require("Создатель приложения — Дмитрий Воронин" in phone,
+        "Phone creator caption missing")
+for label in ("Звук", "Изображение", "Остановить"):
+    require(label in service, f"Floating panel action missing: {label}")
+require("TYPE_APPLICATION_OVERLAY" in service and "FLAG_NOT_FOCUSABLE" in service,
+        "Floating panel overlay behavior changed")
+require("root.overlay.add(snowfall)" in service,
+        "Floating panel must retain decorative snowfall without replacing its controls")
+
+require("SnowfallView(this)" in tv and "applyFrostText(root)" in tv,
+        "TV main screen must include snowfall and frost typography")
+require("attachDialogSnow(dialog)" in tv,
+        "TV dialogs must attach decorative snowfall")
+require("sideBandWidthDp = if (streamActive) 202 else 0" in tv,
+        "TV stream snowfall must remain confined to side bands")
+require("params.leftMargin = sideInset" in tv and "params.rightMargin = sideInset" in tv,
+        "TV live video must preserve the central unobstructed area")
+require("Создатель приложения — Дмитрий Воронин" in tv,
+        "TV creator caption missing")
+for label in ("Очистить все", "Удалить", "УВЕДОМЛЕНИЯ ТЕЛЕФОНА"):
+    require(label in notifications, f"TV notification panel feature missing: {label}")
+
+# Preserve the exact user-provided portrait across the shared asset and both apps.
+photo_paths = [
+    ROOT / "assets/personal_photo.png",
+    ROOT / "sender/src/main/res/drawable-nodpi/profile_photo.png",
+    ROOT / "receiver/src/main/res/drawable-nodpi/profile_photo.png",
+]
+if all(p.is_file() for p in photo_paths):
+    hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in photo_paths]
+    require(len(set(hashes)) == 1, "Portrait asset differs between source, phone and TV")
+else:
+    errors.append("Portrait source or one of its app copies is missing")
+
+banner = xml("receiver/src/main/res/drawable/tv_banner_cosmic.xml")
+if banner is not None:
+    require("tv_banner_wordmark" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml"),
+            "TV banner must include the wordmark")
+wordmark = read("receiver/src/main/res/drawable/tv_banner_wordmark.xml")
+require("Frost caps sit directly on the glyphs" in wordmark and "#FFF7FEFF" in wordmark,
+        "TV banner wordmark must retain frost directly on the lettering")
+
+if errors:
+    print("Release guardrails FAILED:")
+    for item in errors:
+        print(f" - {item}")
+    sys.exit(1)
+
+print("Release guardrails passed: manifests, launchers, shared snowfall, phone controls,")
+print("TV side-band mirroring, notifications, creator captions, portrait identity and icy banner.")
+print("Note: structural checks do not replace visual/device testing.")
