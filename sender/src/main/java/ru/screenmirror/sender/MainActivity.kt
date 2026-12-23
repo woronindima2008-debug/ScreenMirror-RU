@@ -187,7 +187,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, (10 * resources.displayMetrics.density).toInt(), 0, (4 * resources.displayMetrics.density).toInt())
         }, ViewGroup.LayoutParams(-1, -2))
-        val root = android.widget.FrameLayout(this)
+        val root = android.widget.FrameLayout(this).apply { clipChildren = true; clipToPadding = true }
         val backdrop = android.widget.ImageView(this).apply {
             setImageResource(R.drawable.cosmic_photo_background)
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
@@ -196,9 +196,13 @@ class MainActivity : Activity() {
         root.addView(android.view.View(this).apply { setBackgroundColor(0x66000000.toInt()) }, android.widget.FrameLayout.LayoutParams(-1, -1))
         val scroll = ScrollView(this).apply {
             isFillViewport = true
-            clipToPadding = false
+            clipChildren = true
+            clipToPadding = true
+            setPadding(pad / 2, pad / 2, pad / 2, pad / 2)
             isVerticalScrollBarEnabled = false
-            addView(layout, android.widget.FrameLayout.LayoutParams(-1, -2))
+            addView(layout, android.widget.FrameLayout.LayoutParams(-1, -2).apply {
+                setMargins(pad / 2, pad / 2, pad / 2, pad / 2)
+            })
         }
         root.addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -1))
         val snowfall = SnowfallView(this).apply {
