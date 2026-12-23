@@ -430,7 +430,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             params.leftMargin = sideInset
             params.rightMargin = sideInset
             params.topMargin = topInset
-            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            params.gravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL
             surfaceView.layoutParams = params
         }
         (pausedLayer.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
@@ -667,7 +667,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 val fittedWidth = (videoWidth * scale).toInt().coerceAtLeast(2)
                 val fittedHeight = (videoHeight * scale).toInt().coerceAtLeast(2)
                 surfaceView.holder.setFixedSize(videoWidth, videoHeight)
-                surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                val videoGravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, videoGravity).apply {
                     leftMargin = sideInset
                     rightMargin = sideInset
                     topMargin = topInset
