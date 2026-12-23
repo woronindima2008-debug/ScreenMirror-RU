@@ -186,7 +186,7 @@ clock_view = read("receiver/src/main/java/ru/screenmirror/receiver/MetroNixieClo
 require("MetroNixieClockView" in tv and "tvClock.update(Date())" in tv and
         "HH:mm:ss" in clock_view and "EEEE" in clock_view and
         "drawRoundRect" in clock_view and "drawText" in clock_view and
-        "0xFFFF8A32" in clock_view,
+        "0xFFFFA34B" in clock_view,
         "TV must display the approved Metro 2033 Nixie-tube clock with seconds and full date")
 require("phoneBatteryStatus" in tv and "remoteBatteryStatus" not in tv and
         "remoteBatteryTicker" not in tv and "updateRemoteBattery" not in tv,

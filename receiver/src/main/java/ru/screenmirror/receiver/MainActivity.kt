@@ -458,7 +458,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private fun updateStreamingChrome() {
         val density = resources.displayMetrics.density
         val sideInset = if (streamActive) (202 * density).toInt() else 0
-        val topInset = if (streamActive) (74 * density).toInt() else 0
+        val topInset = if (streamActive) (128 * density).toInt() else 0
         (surfaceView.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
             params.leftMargin = sideInset
             params.rightMargin = sideInset
@@ -721,7 +721,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             val screenHeight = rootLayout.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
             val density = resources.displayMetrics.density
             val sideInset = if (streamActive) (202 * density).toInt() else 0
-            val topInset = if (streamActive) (74 * density).toInt() else 0
+            val topInset = if (streamActive) (128 * density).toInt() else 0
             val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)
             val usableHeight = (screenHeight - topInset).coerceAtLeast(2)
             val scale = minOf(
