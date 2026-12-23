@@ -73,7 +73,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusTicker = object : Runnable {
         override fun run() {
-            if (::tvClock.isInitialized) tvClock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            if (::tvClock.isInitialized) tvClock.text = SimpleDateFormat("HH:mm\\nEEE, d MMM", Locale("ru")).format(Date())
             statusHandler.postDelayed(this, 1000L)
         }
     }
@@ -420,7 +420,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private fun updateStreamingChrome() {
         val density = resources.displayMetrics.density
         val sideInset = if (streamActive) (202 * density).toInt() else 0
-        val topInset = if (streamActive) (62 * density).toInt() else 0
+        val topInset = if (streamActive) (74 * density).toInt() else 0
         (surfaceView.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
             params.leftMargin = sideInset
             params.rightMargin = sideInset
@@ -649,7 +649,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 // Fit the source frame only into the remaining central viewport, preserving its aspect ratio.
                 val density = resources.displayMetrics.density
                 val sideInset = if (streamActive) (202 * density).toInt() else 0
-                val topInset = if (streamActive) (62 * density).toInt() else 0
+                val topInset = if (streamActive) (74 * density).toInt() else 0
                 val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)
                 val usableHeight = (screenHeight - topInset).coerceAtLeast(2)
                 val scale = minOf(
