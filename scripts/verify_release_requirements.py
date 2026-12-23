@@ -95,6 +95,10 @@ require("openSystemSettings(intent" in phone and "intent.resolveActivity(package
         "Unsupported system settings must not crash the sender app")
 require("FEATURE_CAMERA_ANY" in phone and "QR scanner unavailable" in phone,
         "QR scanning must fail safely on devices without a camera")
+require("DmitryQrCaptureActivity" in phone and "setCaptureActivity(DmitryQrCaptureActivity::class.java)" in phone and
+        "zxing_preview_scaling_strategy=\"fitCenter\"" in read("sender/src/main/res/layout/dmitry_barcode_scanner.xml") and
+        "zxing_use_texture_view=\"true\"" in read("sender/src/main/res/layout/dmitry_barcode_scanner.xml"),
+        "Phone QR scanner must use a bounded fit-center camera preview")
 
 require("SnowfallView(this)" in tv and "applyFrostText(root)" in tv,
         "TV main screen must include snowfall and frost typography")
