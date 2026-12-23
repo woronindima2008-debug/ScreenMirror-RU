@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate crisp, native-resolution cosmic artwork for the phone and Android TV apps.
+"""Generate app artwork from the astronaut and space scenes in the approved mockup.
 
-The old version enlarged small crops from the UI mockup. This version creates a
-fresh 1920x1080 deep-space background procedurally, so no low-resolution mockup
-pixels are stretched across the TV screen.
+The original approved compositions are retained for the phone and TV backgrounds,
+then resampled to native app resource dimensions. The TV launcher wordmark receives
+an independent high-contrast snow/ice treatment for legibility.
 """
 from pathlib import Path
 import math
