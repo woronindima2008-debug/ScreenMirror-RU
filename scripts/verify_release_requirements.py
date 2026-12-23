@@ -201,8 +201,8 @@ require("MetroNixieClockView" in tv and "tvClock.update(Date())" in tv and
         "HH:mm:ss" in clock_view and "EEEE" in clock_view and
         "drawRoundRect" in clock_view and "drawText" in clock_view and
         "0xFFFFA34B" in clock_view and
-        "desiredWidth = (250f * density)" in clock_view and
-        "desiredHeight = (82f * density)" in clock_view,
+        "desiredWidth = (230f * density)" in clock_view and
+        "desiredHeight = (76f * density)" in clock_view,
         "TV must display the compact Metro 2033 Nixie clock with seconds and full date in the left side rail")
 require("phoneBatteryStatus" in tv and "remoteBatteryStatus" not in tv and
         "remoteBatteryTicker" not in tv and "updateRemoteBattery" not in tv,
