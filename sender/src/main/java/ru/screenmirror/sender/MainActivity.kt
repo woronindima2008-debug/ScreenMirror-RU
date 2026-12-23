@@ -37,6 +37,7 @@ class MainActivity : Activity() {
     private val panelPowerSettingsRequest = 4110
     private var notificationPermissionHandled = false
     private var permissionPanelReturn = false
+    private var permissionsDialog: AlertDialog? = null
     private var pendingQrLaunch = false
     private var discovery: NsdManager? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
@@ -243,7 +244,13 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun dismissPermissionsPanelForExternalAction() {
+        permissionsDialog?.dismiss()
+        permissionsDialog = null
+    }
+
     private fun showPermissionsPanel() {
+        dismissPermissionsPanelForExternalAction()
         val density = resources.displayMetrics.density
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -288,31 +295,41 @@ class MainActivity : Activity() {
         addRow("Камера", "Нужна только для сканирования QR-кода телевизора.", camera, "Разрешить") {
             if (!camera) {
                 permissionPanelReturn = true
+                dismissPermissionsPanelForExternalAction()
                 requestPermissions(arrayOf(Manifest.permission.CAMERA), cameraPermissionRequest)
             } else openSystemSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
         addRow("Микрофон", "Нужен для передачи звука вместе с изображением.", mic, "Разрешить") {
             if (!mic) {
                 permissionPanelReturn = true
+                dismissPermissionsPanelForExternalAction()
                 requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), panelMicPermissionRequest)
             } else openSystemSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
         addRow("Уведомления", "Нужны для видимого уведомления активной трансляции (Android 13+).", notifications, "Разрешить") {
             if (Build.VERSION.SDK_INT >= 33 && !notifications) {
                 permissionPanelReturn = true
+                dismissPermissionsPanelForExternalAction()
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), panelNotificationPermissionRequest)
             } else openSystemSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
         }
         val listenerEnabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")?.contains(packageName) == true
         addRow("Уведомления на телевизоре", "Разрешите доступ к уведомлениям, чтобы показывать их на ТВ. Удаление на ТВ не удаляет уведомление с телефона.", listenerEnabled, "Открыть настройки") {
             permissionPanelReturn = true
+            dismissPermissionsPanelForExternalAction()
             openSystemSettings(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), panelPowerSettingsRequest)
         }
         addRow("Плавающая кнопка", "Разрешение на отображение поверх других приложений.", overlay, "Включить") {
+            permissionPanelReturn = true
+            dismissPermissionsPanelForExternalAction()
             openSystemSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), panelOverlaySettingsRequest)
         }
         addRow("Работа в фоне", "Исключение из оптимизации батареи может помочь прошивке не останавливать трансляцию. Это не гарантирует обход ограничений производителя.", power, "Настроить") {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) openSystemSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), panelPowerSettingsRequest)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                permissionPanelReturn = true
+                dismissPermissionsPanelForExternalAction()
+                openSystemSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), panelPowerSettingsRequest)
+            }
         }
         content.addView(TextView(this).apply {
             text = "Автозапуск и дополнительные ограничения фона зависят от производителя телефона. Если прошивка предлагает отдельные настройки автозапуска или фоновой активности, их нужно разрешить вручную. Приложение не может включить их без вашего участия."
@@ -330,6 +347,8 @@ class MainActivity : Activity() {
             .setView(scroll)
             .setPositiveButton("Готово", null)
             .show()
+        permissionsDialog = dialog
+        dialog.setOnDismissListener { if (permissionsDialog === dialog) permissionsDialog = null }
         attachDialogSnow(dialog)
     }
 
@@ -385,7 +404,7 @@ class MainActivity : Activity() {
             return
         }
         if (requestCode == panelOverlaySettingsRequest || requestCode == panelPowerSettingsRequest) {
-            showPermissionsPanel()
+            if (permissionPanelReturn) { permissionPanelReturn = false; showPermissionsPanel() }
         } else if (requestCode == overlayRequest) {
             if (Settings.canDrawOverlays(this)) continueToCapture()
             else status.text = "Для плавающей панели разрешите показ поверх других приложений."
@@ -423,8 +442,7 @@ class MainActivity : Activity() {
             pendingQrLaunch = false
             if (permissionPanelReturn) { permissionPanelReturn = false; showPermissionsPanel() }
         } else if (requestCode == panelMicPermissionRequest || requestCode == panelNotificationPermissionRequest) {
-            permissionPanelReturn = false
-            showPermissionsPanel()
+            if (permissionPanelReturn) { permissionPanelReturn = false; showPermissionsPanel() }
         } else if (requestCode == notificationPermissionRequest) {
             notificationPermissionHandled = true
             if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
