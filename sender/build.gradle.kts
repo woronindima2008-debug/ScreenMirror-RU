@@ -23,6 +23,8 @@ val generateCosmicReferenceArt by tasks.registering {
         }
         // Exact photo-only sample labelled "Фон (главное меню)" in the approved mockup.
         crop("cosmic_photo_background.png", 20, 434, 430, 268)
+        // Exact connection-background sample from the approved mockup.
+        crop("connection_photo_background.png", 20, 756, 430, 248)
         // Photo crop from the app-icon sample, excluding its small wordmark.
         crop("launcher_icon_art.png", 96, 66, 190, 190)
     }
