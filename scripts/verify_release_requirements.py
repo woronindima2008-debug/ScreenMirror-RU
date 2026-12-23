@@ -144,6 +144,9 @@ tv_full = read("receiver/src/main/java/ru/screenmirror/receiver/MainActivity.kt"
 require("val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)" in tv_full and
         "leftMargin = sideInset" in tv_full and "rightMargin = sideInset" in tv_full,
         "TV decoder surface must remain fitted inside the central viewport after video sizing")
+require("val videoGravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full and
+        "params.gravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full,
+        "Cinema mode must centre the complete fitted video vertically and horizontally")
 require("Создатель приложения — Дмитрий Воронин" in tv,
         "TV creator caption missing")
 
