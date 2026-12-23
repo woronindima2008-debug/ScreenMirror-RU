@@ -40,10 +40,10 @@ jobs:
         run: gradle --no-daemon :sender:processDebugResources :receiver:processDebugResources :sender:compileDebugKotlin :receiver:compileDebugKotlin
       # Release only after the standalone validation job has passed.
       - name: Собрать оба APK
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[release]')
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/combined-cosmic-stability' || contains(github.event.head_commit.message, '[release]')
         run: gradle --no-daemon assembleDebug
       - name: Проверить комплект APK
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[release]')
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/combined-cosmic-stability' || contains(github.event.head_commit.message, '[release]')
         shell: bash
         run: |
           set -euo pipefail
@@ -57,7 +57,7 @@ jobs:
           sha256sum release-apks/Dmitry-Translation-Phone.apk release-apks/Dmitry-Translation-TV.apk > release-apks/SHA256SUMS.txt
           printf 'Телефонный APK: release-apks/Dmitry-Translation-Phone.apk\nТВ APK: release-apks/Dmitry-Translation-TV.apk\n'
       - name: Опубликовать APK
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[release]')
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/combined-cosmic-stability' || contains(github.event.head_commit.message, '[release]')
         uses: actions/upload-artifact@v4
         with:
           name: ScreenMirror-RU-debug-apks
