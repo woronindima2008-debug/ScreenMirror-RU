@@ -179,16 +179,16 @@ require("snowfallView.sideBandWidthDp = 128" in tv and
         "TV stream must retain the approved cosmic side bands and snowfall")
 require("cinemaMode" not in tv and "setCinemaMode" not in tv and "Кино" not in tv,
         "TV receiver must not contain cinema mode or its control protocol")
-require("val leftInset = (250 * density).toInt()" in tv and
-        "val rightInset = (202 * density).toInt()" in tv and
-        "val verticalInset = (24 * density).toInt()" in tv and
+require("val leftInset = (220 * density).toInt()" in tv and
+        "val rightInset = (172 * density).toInt()" in tv and
+        "params.topMargin = 0" in tv and "params.bottomMargin = 0" in tv and
         "params.gravity = Gravity.CENTER" in tv and
         "tvStatusStrip.visibility = if (visible) View.VISIBLE else View.GONE" in tv and
         "tvRightPanel.visibility = if (visible) View.VISIBLE else View.GONE" in tv,
         "TV live video must remain centered between the left clock/notifications rail and right phone-battery/profile rail")
 tv_full = read("receiver/src/main/java/ru/screenmirror/receiver/MainActivity.kt")
 require("val usableWidth = (screenWidth - leftInset - rightInset).coerceAtLeast(2)" in tv_full and
-        "val usableHeight = (screenHeight - verticalInset * 2).coerceAtLeast(2)" in tv_full and
+        "val usableHeight = screenHeight.coerceAtLeast(2)" in tv_full and
         "leftMargin = leftInset" in tv_full and "rightMargin = rightInset" in tv_full and
         "FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER)" in tv_full,
         "TV decoder surface must be aspect-fitted and centered in the space between the side rails")
