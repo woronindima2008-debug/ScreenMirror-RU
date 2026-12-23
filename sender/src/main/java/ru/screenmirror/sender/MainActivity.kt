@@ -57,6 +57,7 @@ class MainActivity : Activity() {
     }
 
     private fun attachDialogSnow(dialog: AlertDialog) {
+        dialog.window?.setBackgroundDrawableResource(R.drawable.connection_photo_background)
         val decor = dialog.window?.decorView as? ViewGroup ?: return
         applyFrostText(decor)
         decor.addView(SnowfallView(this), ViewGroup.LayoutParams(-1, -1))
