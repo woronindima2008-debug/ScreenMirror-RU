@@ -1,7 +1,7 @@
-plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
-
 import javax.imageio.ImageIO
 import java.io.File
+
+plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 
 val cosmicReferenceRes = layout.buildDirectory.dir("generated/res/cosmicReference")
 val generateCosmicReferenceArt by tasks.registering {
