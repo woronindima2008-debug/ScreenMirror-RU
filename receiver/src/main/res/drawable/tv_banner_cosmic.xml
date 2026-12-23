@@ -1,8 +1,8 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/cosmic_photo_background"/>
     <item>
         <shape android:shape="rectangle">
-            <size android:width="320dp" android:height="180dp"/>
-            <gradient android:angle="0" android:startColor="#030916" android:centerColor="#102C4D" android:endColor="#030916"/>
+            <solid android:color="#66020916"/>
         </shape>
     </item>
     <item android:gravity="center_vertical|start" android:left="18dp" android:width="112dp" android:height="112dp">
