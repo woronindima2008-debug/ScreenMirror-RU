@@ -449,22 +449,21 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
 
     private fun updateStreamingChrome() {
         val density = resources.displayMetrics.density
-        val leftInset = (250 * density).toInt()
-        val rightInset = (202 * density).toInt()
-        val verticalInset = (24 * density).toInt()
+        val leftInset = (220 * density).toInt()
+        val rightInset = (172 * density).toInt()
         (surfaceView.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
             params.leftMargin = leftInset
             params.rightMargin = rightInset
-            params.topMargin = verticalInset
-            params.bottomMargin = verticalInset
+            params.topMargin = 0
+            params.bottomMargin = 0
             params.gravity = Gravity.CENTER
             surfaceView.layoutParams = params
         }
         (pausedLayer.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
             params.leftMargin = leftInset
             params.rightMargin = rightInset
-            params.topMargin = verticalInset
-            params.bottomMargin = verticalInset
+            params.topMargin = 0
+            params.bottomMargin = 0
             params.gravity = Gravity.CENTER
             pausedLayer.layoutParams = params
         }
