@@ -21,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ScrollView
 import com.google.zxing.integration.android.IntentIntegrator
+import com.journeyapps.barcodescanner.CaptureActivity
 import ru.screenmirror.snow.SnowfallView
 
 class MainActivity : Activity() {
@@ -36,6 +37,7 @@ class MainActivity : Activity() {
     private val panelOverlaySettingsRequest = 4109
     private val panelPowerSettingsRequest = 4110
     private var notificationPermissionHandled = false
+    private var pendingQrLaunch = false
     private var permissionPanelReturn = false
     private var permissionsDialog: AlertDialog? = null
     private var discovery: NsdManager? = null
@@ -217,18 +219,27 @@ class MainActivity : Activity() {
 
     private fun launchQrScanner() {
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
-            android.widget.Toast.makeText(this, "На этом устройстве нет камеры для сканирования QR-кода. Установите ТВ-версию приёмника.", android.widget.Toast.LENGTH_LONG).show()
+            status.text = "На этом устройстве нет камеры для сканирования QR-кода."
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            pendingQrLaunch = true
+            requestPermissions(arrayOf(Manifest.permission.CAMERA), cameraPermissionRequest)
             return
         }
         try {
+            // Explicitly use the scanner bundled in JourneyApps; never delegate to an external ZXing app.
             IntentIntegrator(this)
+                .setCaptureActivity(CaptureActivity::class.java)
                 .setDesiredBarcodeFormats(listOf("QR_CODE"))
-                .setPrompt("Наведите камеру на QR-код DmitryTranslation на телевизоре")
+                .setPrompt("Наведите камеру на QR-код телевизора")
                 .setBeepEnabled(false)
+                .setOrientationLocked(false)
                 .initiateScan()
         } catch (e: Exception) {
-            android.util.Log.e("DmitryTranslation", "QR scanner unavailable", e)
-            android.widget.Toast.makeText(this, "Не удалось открыть сканер QR-кода на этом устройстве.", android.widget.Toast.LENGTH_LONG).show()
+            pendingQrLaunch = false
+            android.util.Log.e("DmitryTranslation", "Embedded QR scanner could not be launched", e)
+            status.text = "Не удалось открыть камеру. Проверьте разрешение и повторите попытку."
         }
     }
 
@@ -437,8 +448,23 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == cameraPermissionRequest ||
-            requestCode == panelMicPermissionRequest || requestCode == panelNotificationPermissionRequest) {
+        if (requestCode == cameraPermissionRequest) {
+            if (permissionPanelReturn) {
+                permissionPanelReturn = false
+                showPermissionsPanel()
+            } else if (pendingQrLaunch) {
+                pendingQrLaunch = false
+                if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                    launchQrScanner()
+                } else {
+                    status.text = if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
+                        "Для сканирования QR-кода нужно разрешить доступ к камере."
+                    } else {
+                        "Доступ к камере запрещён. Разрешите его в настройках приложения."
+                    }
+                }
+            }
+        } else if (requestCode == panelMicPermissionRequest || requestCode == panelNotificationPermissionRequest) {
             if (permissionPanelReturn) { permissionPanelReturn = false; showPermissionsPanel() }
         } else if (requestCode == notificationPermissionRequest) {
             notificationPermissionHandled = true
