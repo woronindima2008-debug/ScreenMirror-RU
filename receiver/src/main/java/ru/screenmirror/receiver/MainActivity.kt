@@ -164,19 +164,29 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             textSize = 15f
             isAllCaps = false
             isFocusable = true
-            isFocusableInTouchMode = true
+            // TV remote navigation must use a visible D-pad focus state, not touch focus.
+            isFocusableInTouchMode = false
+            backgroundTintList = null
+            stateListAnimator = null
             setTextColor(0xFFE7F7FF.toInt())
             val density = resources.displayMetrics.density
             fun paint(focused: Boolean) = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                if (focused) intArrayOf(0xFF3A1D05.toInt(), 0xFF1A2547.toInt(), 0xFF07152C.toInt())
-                else intArrayOf(0xFF153454.toInt(), 0xFF0B1C35.toInt(), 0xFF061226.toInt())
+                if (focused) intArrayOf(0xFFFFB84D.toInt(), 0xFF39254A.toInt(), 0xFF10213D.toInt())
+                else intArrayOf(0xFF102B4A.toInt(), 0xFF091A32.toInt(), 0xFF040D1D.toInt())
             ).apply {
                 cornerRadius = 16 * density
-                setStroke(((if (focused) 3 else 2) * density).toInt(), if (focused) 0xFFFF9A24.toInt() else 0xFF38C8FF.toInt())
+                setStroke(((if (focused) 4 else 2) * density).toInt(), if (focused) 0xFFFFA52E.toInt() else 0xFF38C8FF.toInt())
             }
-            background = paint(false)
-            setOnFocusChangeListener { _, focused -> background = paint(focused) }
+            fun applyFocusStyle(focused: Boolean) {
+                background = paint(focused)
+                setTextColor(if (focused) 0xFFFFFFFF.toInt() else 0xFFE7F7FF.toInt())
+                scaleX = if (focused) 1.035f else 1f
+                scaleY = if (focused) 1.035f else 1f
+                elevation = (if (focused) 12f else 2f) * density
+            }
+            applyFocusStyle(false)
+            setOnFocusChangeListener { _, focused -> applyFocusStyle(focused) }
             setOnClickListener { action() }
         }
         val column = android.widget.LinearLayout(this).apply {
@@ -321,6 +331,16 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         root.addView(snowfallView, FrameLayout.LayoutParams(-1, -1))
         applyFrostText(root)
         setContentView(root)
+        // Put the first menu tile into focus immediately so the TV remote always
+        // has an obvious selected item when the receiver opens.
+        pairingPanel.post {
+            val firstAction = (pairingPanel as? android.widget.LinearLayout)
+                ?.let { panel -> (0 until panel.childCount).map { panel.getChildAt(it) }
+                    .filterIsInstance<android.widget.LinearLayout>()
+                    .firstOrNull { it.childCount >= 3 } }
+                ?.getChildAt(0)
+            firstAction?.requestFocus()
+        }
         surfaceView.holder.addCallback(this)
         Thread({ listenVideo() }, "screenmirror-video-listener").start()
         Thread({ listenControl() }, "screenmirror-control-listener").start()
