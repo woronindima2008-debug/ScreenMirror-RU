@@ -21,12 +21,12 @@ class SnowfallView(context: Context) : View(context) {
 
     private val density = resources.displayMetrics.density
     private val random = Random(7319)
-    private val flakes = List(10) {
+    private val flakes = List(14) {
         Flake(
             random.nextFloat(),
             random.nextFloat(),
             (2.0f + random.nextFloat() * 1.0f) * density,
-            (18f + random.nextFloat() * 18f) * density,
+            (34f + random.nextFloat() * 22f) * density,
             (-2f + random.nextFloat() * 4f) * density
         )
     }
