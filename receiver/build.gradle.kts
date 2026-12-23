@@ -57,10 +57,8 @@ val generateCosmicReferenceArt by tasks.registering {
         g.paint = null
         g.color = java.awt.Color(245, 253, 255, 220)
         g.stroke = java.awt.BasicStroke(1.4f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND)
-        for (x in 134..292 step 9) {
-            g.drawLine(x, 58, x + 3, 55)
-            g.drawLine(x + 2, 94, x + 5, 91)
-        }
+        for (x in 134..236 step 9) g.drawLine(x, 58, x + 3, 55)
+        for (x in 134..272 step 9) g.drawLine(x, 94, x + 3, 91)
         g.dispose()
         check(ImageIO.write(wordmark, "png", File(output, "tv_banner_wordmark_art.png"))) {
             "PNG writer unavailable for TV wordmark"
