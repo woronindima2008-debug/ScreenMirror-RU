@@ -17,6 +17,7 @@ import android.os.Looper
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.view.Gravity
+import android.view.InputDevice
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -404,6 +405,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         notificationServer = NotificationSocketServer { item -> runOnUiThread { notificationPanel.accept(item) } }
         notificationServer?.start()
         registerDiscovery()
+        statusTicker.run()
+        remoteBatteryTicker.run()
     }
 
 
@@ -679,6 +682,10 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                                 3 -> { audioEnabled = false; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\nЗвук выключен" } }
                                 4 -> { videoPaused = false; runOnUiThread { if (activityVisible) { pausedLayer.visibility = View.GONE; status.visibility = View.GONE } } }
                                 5 -> { videoPaused = true; runOnUiThread { if (activityVisible) { pausedLayer.visibility = View.VISIBLE; status.visibility = View.GONE } } }
+                                6 -> {
+                                    val level = input.readInt().coerceIn(0, 100)
+                                    runOnUiThread { updatePhoneBattery(level) }
+                                }
                             }
                         }
                     }
@@ -687,8 +694,35 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         } catch (e: Exception) { if (alive.get()) android.util.Log.e("DmitryTranslation", "control listener", e) }
     }
 
-    private fun listenVideo() {
-        try {
+    private fun updatePhoneBattery(level: Int) {
+        if (::phoneBatteryStatus.isInitialized) phoneBatteryStatus.text = "▣ Телефон  $level%"
+    }
+
+    private fun updateRemoteBattery() {
+        if (!::remoteBatteryStatus.isInitialized) return
+        val capacity = try {
+            if (Build.VERSION.SDK_INT < 31) null else {
+                val manager = getSystemService(INPUT_SERVICE) as? android.hardware.input.InputManager
+                manager?.inputDeviceIds?.asSequence()
+                    ?.mapNotNull { manager.getInputDevice(it) }
+                    ?.filter { !it.isVirtual && (it.sources and InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD }
+                    ?.mapNotNull { device ->
+                        val state = device.javaClass.getMethod("getBatteryState").invoke(device)
+                        val present = state.javaClass.getMethod("isPresent").invoke(state) as? Boolean ?: false
+                        if (!present) null else {
+                            val value = state.javaClass.getMethod("getCapacity").invoke(state) as? Float
+                            value?.takeIf { it >= 0f }?.let { (it * 100f).toInt().coerceIn(0, 100) }
+                        }
+                    }?.firstOrNull()
+            }
+        } catch (e: Exception) {
+            android.util.Log.d("DmitryTranslation", "Remote battery information unavailable: ${e.message}")
+            null
+        }
+        remoteBatteryStatus.text = capacity?.let { "▯ Пульт  $it%" } ?: "▯ Пульт  нет данных"
+    }
+
+    private fun listenVideo() {        try {
             server = ServerSocket(8988)
             while (alive.get()) {
                 val client = server!!.accept().apply { keepAlive = true; tcpNoDelay = true }
@@ -857,6 +891,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     override fun onDestroy() {
+        statusHandler.removeCallbacks(statusTicker)
+        statusHandler.removeCallbacks(remoteBatteryTicker)
         restorePreferredDisplayMode()
         releaseReceiverWifiLock()
         alive.set(false)
