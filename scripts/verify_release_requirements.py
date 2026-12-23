@@ -63,8 +63,11 @@ snow_sender = read("sender/src/main/java/ru/screenmirror/snow/SnowfallView.kt")
 snow_receiver = read("receiver/src/main/java/ru/screenmirror/snow/SnowfallView.kt")
 require(bool(snow_sender) and snow_sender == snow_receiver,
         "Phone and TV must use the same snowfall implementation")
-require("postInvalidateOnAnimation()" in snow_sender and "isClickable = false" in snow_sender,
-        "Snowfall must animate and remain non-interactive")
+require("postInvalidateDelayed(83L)" in snow_sender and "List(10)" in snow_sender and
+        "isClickable = false" in snow_sender and "isLongClickable = false" in snow_sender and
+        "isFocusable = false" in snow_sender and "isFocusableInTouchMode = false" in snow_sender and
+        "importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO" in snow_sender,
+        "Snowfall must be low-cost and unable to intercept touch, accessibility or D-pad focus")
 
 phone = read("sender/src/main/java/ru/screenmirror/sender/MainActivity.kt")
 service = read("sender/src/main/java/ru/screenmirror/sender/MirrorService.kt")
@@ -98,6 +101,13 @@ require("val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)" in tv
         "TV decoder surface must remain fitted inside the central viewport after video sizing")
 require("Создатель приложения — Дмитрий Воронин" in tv,
         "TV creator caption missing")
+require("setOnFocusChangeListener" in tv and "applyFocusStyle(focused)" in tv and
+        "firstAction?.requestFocus()" in tv,
+        "TV main-menu buttons must show a visible D-pad focus state and initial selection")
+require("isFocusableInTouchMode = false" in tv and "isFocusable = true" in tv,
+        "TV menu controls must be reachable by D-pad without touch mode")
+require("snow.isFocusable = false" in tv or "isFocusable = false" in snow_sender,
+        "Decorative snow must never be focusable")
 for label in ("Очистить все", "Удалить", "УВЕДОМЛЕНИЯ ТЕЛЕФОНА"):
     require(label in notifications, f"TV notification panel feature missing: {label}")
 
