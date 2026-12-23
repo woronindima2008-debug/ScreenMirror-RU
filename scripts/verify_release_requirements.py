@@ -63,11 +63,12 @@ snow_sender = read("sender/src/main/java/ru/screenmirror/snow/SnowfallView.kt")
 snow_receiver = read("receiver/src/main/java/ru/screenmirror/snow/SnowfallView.kt")
 require(bool(snow_sender) and snow_sender == snow_receiver,
         "Phone and TV must use the same snowfall implementation")
-require("postInvalidateDelayed(83L)" in snow_sender and "List(10)" in snow_sender and
+require("postInvalidateDelayed(66L)" in snow_sender and "List(10)" in snow_sender and
+        "canvas.drawLine" in snow_sender and "drawCircle" not in snow_sender and
         "isClickable = false" in snow_sender and "isLongClickable = false" in snow_sender and
         "isFocusable = false" in snow_sender and "isFocusableInTouchMode = false" in snow_sender and
         "importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO" in snow_sender,
-        "Snowfall must be low-cost and unable to intercept touch, accessibility or D-pad focus")
+        "Snowflakes must remain low-cost and unable to intercept touch, accessibility or D-pad focus")
 
 phone = read("sender/src/main/java/ru/screenmirror/sender/MainActivity.kt")
 service = read("sender/src/main/java/ru/screenmirror/sender/MirrorService.kt")
@@ -135,6 +136,19 @@ require("val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)" in tv
         "TV decoder surface must remain fitted inside the central viewport after video sizing")
 require("Создатель приложения — Дмитрий Воронин" in tv,
         "TV creator caption missing")
+
+# Clock and both battery indicators are TV-only. Phone percentage is sent over the
+# existing control channel; remote battery must be a real platform reading or unavailable.
+require("tvClock" in tv and "SimpleDateFormat(\"HH:mm\"" in tv,
+        "TV must display a digital clock based on the TV's own system time")
+require("phoneBatteryStatus" in tv and "remoteBatteryStatus" in tv and
+        "getBatteryState" in tv and "нет данных" in tv,
+        "TV must display phone and remote battery indicators without inventing remote charge")
+require("writeInt(6)" in service and "BatteryManager.EXTRA_LEVEL" in service and
+        "6 ->" in tv,
+        "Phone battery percentage must be sent to the TV during mirroring")
+require("tvClock" not in phone and "phoneBatteryStatus" not in phone and "remoteBatteryStatus" not in phone,
+        "Clock and battery status strip must not be added to the phone UI")
 require("setOnFocusChangeListener" in tv and "applyFocusStyle(focused)" in tv and
         "firstAction?.requestFocus()" in tv,
         "TV main-menu buttons must show a visible D-pad focus state and initial selection")
