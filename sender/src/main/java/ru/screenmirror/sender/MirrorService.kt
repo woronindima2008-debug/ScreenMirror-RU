@@ -159,7 +159,14 @@ class MirrorService : Service() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-        fun panelText(label: String, fill: Int, stroke: Int, foreground: Int, height: Int = 48): TextView =
+        fun panelLabel(title: String, action: String): CharSequence {
+            val value = android.text.SpannableString("$title\n$action")
+            val split = title.length
+            value.setSpan(android.text.style.ForegroundColorSpan(0xFF38C8FF.toInt()), 0, split, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            value.setSpan(android.text.style.ForegroundColorSpan(0xFFE7F7FF.toInt()), split + 1, value.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            return value
+        }
+        fun panelText(label: CharSequence, fill: Int, stroke: Int, foreground: Int, height: Int = 48): TextView =
             TextView(this).apply {
                 text = label
                 textSize = 11f
@@ -184,8 +191,8 @@ class MirrorService : Service() {
             elevation = dp(12).toFloat()
             clipToOutline = true
         }
-        fun addPanelRow(view: View) {
-            root.addView(view, LinearLayout.LayoutParams(dp(66), dp(64)).apply { rightMargin = dp(4) })
+        fun addPanelRow(view: View, width: Int = 66) {
+            root.addView(view, LinearLayout.LayoutParams(dp(width), dp(64)).apply { rightMargin = dp(4) })
         }
 
         val head = panelText("", 0xFF0B1C35.toInt(), 0xFF56D9FF.toInt(), 0xFF8DE8FF.toInt(), 48).apply {
@@ -202,21 +209,21 @@ class MirrorService : Service() {
         }
         val expandedRootBackground = root.background
         val expandedHeadBackground = head.background
-        val sound = panelText("◖  Звук\nВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
-        val picture = panelText("▧  Изображение\nВКЛ", 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
-        val finish = panelText("■\nОстановить", 0xFF102947.toInt(), 0xFF38C8FF.toInt(), 0xFFFF7B86.toInt()).apply {
+        val sound = panelText(panelLabel("◖  Звук", "Включить"), 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt())
+        val picture = panelText(panelLabel("▧  Изображение", "Включить"), 0xFF0B1C35.toInt(), 0xFF37BFFF.toInt(), 0xFFE7F7FF.toInt()).apply { textSize = 10f }
+        val finish = panelText(panelLabel("■", "Остановить"), 0xFF102947.toInt(), 0xFF38C8FF.toInt(), 0xFFE7F7FF.toInt()).apply {
             layoutParams = LinearLayout.LayoutParams(dp(66), dp(64))
         }
         sound.setOnClickListener {
             audioEnabled = !audioEnabled
-            sound.text = if (audioEnabled) "◖  Звук\nВКЛ" else "◖  Звук\nВЫКЛ"
+            sound.text = panelLabel("◖  Звук", if (audioEnabled) "Включить" else "Выключить")
             actionBackground(sound, if (audioEnabled) 0x99060912.toInt() else 0xAA210B0A.toInt(),
                 if (audioEnabled) 0xFF37BFFF.toInt() else 0xFFFF6B7A.toInt())
             sendControl(if (audioEnabled) 2 else 3)
         }
         picture.setOnClickListener {
             videoEnabled = !videoEnabled
-            picture.text = if (videoEnabled) "▧  Изображение\nВКЛ" else "▧  Изображение\nВЫКЛ"
+            picture.text = panelLabel("▧  Изображение", if (videoEnabled) "Включить" else "Выключить")
             actionBackground(picture, if (videoEnabled) 0x99060912.toInt() else 0xAA210B0A.toInt(),
                 if (videoEnabled) 0xFF37BFFF.toInt() else 0xFFFF6B7A.toInt())
             sendControl(if (videoEnabled) 4 else 5)
@@ -224,7 +231,7 @@ class MirrorService : Service() {
         finish.setOnClickListener { stopSelf() }
         root.addView(head, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(4) })
         addPanelRow(sound)
-        addPanelRow(picture)
+        addPanelRow(picture, 100)
         root.addView(finish)
 
         val params = WindowManager.LayoutParams(
