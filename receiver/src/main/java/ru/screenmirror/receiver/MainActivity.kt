@@ -719,7 +719,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             if (Build.VERSION.SDK_INT < 31) null else {
                 val manager = getSystemService(INPUT_SERVICE) as? android.hardware.input.InputManager
                 manager?.inputDeviceIds?.asSequence()
-                    ?.mapNotNull { manager.getInputDevice(it) }
+                    ?.mapNotNull { manager?.getInputDevice(it) }
                     ?.filter { !it.isVirtual && (it.sources and InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD }
                     ?.mapNotNull { device ->
                         val state = device.javaClass.getMethod("getBatteryState").invoke(device)
