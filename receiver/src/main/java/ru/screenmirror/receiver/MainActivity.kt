@@ -73,7 +73,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusTicker = object : Runnable {
         override fun run() {
-            if (::tvClock.isInitialized) tvClock.text = SimpleDateFormat("HH:mm\\nEEE, d MMM", Locale("ru")).format(Date())
+            if (::tvClock.isInitialized) tvClock.text = SimpleDateFormat("HH:mm\nEEE, d MMM", Locale("ru")).format(Date())
             statusHandler.postDelayed(this, 1000L)
         }
     }
