@@ -214,8 +214,26 @@ class MainActivity : Activity() {
         applyFrostText(root)
         setContentView(root)
         layout.post { layout.getChildAt(4)?.requestFocus() }
+        root.post { showPreviousCrashReport() }
     }
 
+
+
+    private fun showPreviousCrashReport() {
+        val reportFile = java.io.File(filesDir, "last_crash.txt")
+        if (!reportFile.isFile) return
+        val report = try { reportFile.readText() } catch (_: Exception) { return }
+        AlertDialog.Builder(this)
+            .setTitle("Сохранён отчёт о предыдущем вылете")
+            .setMessage("Это поможет точно определить причину сбоя QR-сканера. Нажмите «Копировать отчёт» и отправьте скопированный текст сюда.")
+            .setPositiveButton("Копировать отчёт") { _, _ ->
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Dmitry Translation crash report", report))
+                android.widget.Toast.makeText(this, "Отчёт скопирован. Вставьте его в чат.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton("Позже", null)
+            .show()
+    }
 
     private fun launchQrScanner() {
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
