@@ -441,8 +441,6 @@ class MainActivity : Activity() {
             requestCode == panelMicPermissionRequest || requestCode == panelNotificationPermissionRequest) {
             if (permissionPanelReturn) { permissionPanelReturn = false; showPermissionsPanel() }
         } else if (requestCode == notificationPermissionRequest) {
-            if (permissionPanelReturn) { permissionPanelReturn = false; showPermissionsPanel() }
-        } else if (requestCode == notificationPermissionRequest) {
             notificationPermissionHandled = true
             if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
                 status.text = "Уведомления не разрешены: Android может скрывать уведомление трансляции."
