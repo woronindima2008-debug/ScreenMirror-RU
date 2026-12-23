@@ -836,6 +836,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 runOnUiThread { status.visibility = View.GONE }
                 val info = MediaCodec.BufferInfo()
                 while (alive.get() && !socket.isClosed) {
+                    // The sender's monotonic encoder PTS shares the audio capture timeline.
+                    val presentationTimeUs = input.readLong()
                     val packet = readPacket(input)
                     val ix = codec.dequeueInputBuffer(10000)
                     if (ix >= 0) {
@@ -843,7 +845,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         buffer.clear()
                         require(packet.size <= buffer.remaining())
                         buffer.put(packet)
-                        codec.queueInputBuffer(ix, 0, packet.size, System.nanoTime() / 1000L, 0)
+                        codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)
                     }
                     var out = codec.dequeueOutputBuffer(info, 0)
                     while (out >= 0) {
