@@ -30,8 +30,10 @@ jobs:
       - name: Проверить согласованные требования
         run: python3 scripts/verify_release_requirements.py
       - name: Собрать оба APK
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
         run: gradle --no-daemon assembleDebug
       - name: Проверить комплект APK
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -42,6 +44,7 @@ jobs:
           printf 'Телефон: %s\nТВ: %s\n' "${sender_apks[0]}" "${receiver_apks[0]}"
           sha256sum "${sender_apks[0]}" "${receiver_apks[0]}" > SHA256SUMS.txt
       - name: Опубликовать APK
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: ScreenMirror-RU-debug-apks
