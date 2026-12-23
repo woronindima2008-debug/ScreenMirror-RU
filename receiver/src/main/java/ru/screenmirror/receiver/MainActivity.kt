@@ -585,9 +585,31 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         if (ip != null) {
             try {
                 val matrix = MultiFormatWriter().encode("screenmirror://$ip:8988", BarcodeFormat.QR_CODE, 420, 420)
-                val pixels = IntArray(420 * 420)
-                for (y in 0 until 420) for (x in 0 until 420) pixels[y * 420 + x] = if (matrix[x, y]) 0xFF07365C.toInt() else 0xFFEAFBFF.toInt()
-                qrView.setImageBitmap(Bitmap.createBitmap(pixels, 420, 420, Bitmap.Config.ARGB_8888))
+                // Metro-inspired icy QR: retain the exact ZXing module grid and quiet zone,
+                // but render dark modules as softly rounded navy tiles for a distinct identity.
+                val qrBitmap = Bitmap.createBitmap(420, 420, Bitmap.Config.ARGB_8888)
+                val canvas = android.graphics.Canvas(qrBitmap)
+                canvas.drawColor(0xFFEAFBFF.toInt())
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xFF07365C.toInt()
+                    style = android.graphics.Paint.Style.FILL
+                }
+                val cell = 420f / matrix.width.toFloat()
+                val inset = cell * 0.08f
+                val radius = cell * 0.20f
+                for (y in 0 until matrix.height) {
+                    for (x in 0 until matrix.width) {
+                        if (matrix[x, y]) {
+                            val left = x * cell + inset
+                            val top = y * cell + inset
+                            canvas.drawRoundRect(
+                                android.graphics.RectF(left, top, (x + 1) * cell - inset, (y + 1) * cell - inset),
+                                radius, radius, paint
+                            )
+                        }
+                    }
+                }
+                qrView.setImageBitmap(qrBitmap)
                 status.text = "Dmitry Translation\nАдрес телевизора: $ip"
             } catch (e: Exception) { android.util.Log.w("DmitryTranslation", "QR generation failed", e) }
         }
