@@ -145,10 +145,11 @@ require("android:hardwareAccelerated=\"true\"" in read("sender/src/main/AndroidM
 video_sender = service.split("private fun stream(", 1)[1].split("private fun captureAudio", 1)[0]
 video_receiver = tv.split("private fun handle(peer", 1)[1].split("private fun listenAudio", 1)[0]
 require("sendBufferSize = 2 * 1024 * 1024" in video_sender and
-        "out.writeLong(info.presentationTimeUs)" not in video_sender and
-        "input.readLong()" not in video_receiver and
+        "out.writeLong(info.presentationTimeUs)" in video_sender and
+        "input.readLong()" in video_receiver and
+        "codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)" in video_receiver and
         "out.writeInt(bytes.size); out.write(bytes)" in video_sender,
-        "Mirroring video transport must retain the earlier stable 2 MiB socket buffer and length-prefixed frame protocol")
+        "Mirroring video transport must retain the stable 2 MiB length-prefixed protocol and preserve source presentation timestamps")
 require("R.drawable.connection_photo_background" in tv,
         "TV dialogs must use the approved connection photograph")
 require("@drawable/tv_banner_background" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml") and
