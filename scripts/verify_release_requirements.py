@@ -96,6 +96,33 @@ require("FEATURE_CAMERA_ANY" in phone and "QR scanner unavailable" in phone,
 
 require("SnowfallView(this)" in tv and "applyFrostText(root)" in tv,
         "TV main screen must include snowfall and frost typography")
+
+# The photo artwork must be generated from the exact approved reference, not replaced by a blue gradient.
+require("ImageIO.read(referenceImage)" in sender_gradle and
+        "cosmic_photo_background.png" in sender_gradle and
+        "launcher_icon_art.png" in sender_gradle,
+        "Phone artwork must be cropped from the approved menu reference")
+require("ImageIO.read(referenceImage)" in receiver_gradle and
+        "cosmic_photo_background.png" in receiver_gradle and
+        "connection_photo_background.png" in receiver_gradle and
+        "tv_banner_art.png" in receiver_gradle and
+        "tv_banner_background.png" in receiver_gradle and
+        "tv_banner_wordmark_art.png" in receiver_gradle,
+        "TV artwork and frost wordmark must be generated from the approved menu reference")
+require("R.drawable.cosmic_photo_background" in phone and
+        "R.drawable.cosmic_photo_background" in tv,
+        "Both app home screens must use the approved cosmic photograph")
+require("R.drawable.connection_photo_background" in tv,
+        "TV dialogs must use the approved connection photograph")
+require("@drawable/tv_banner_background" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml") and
+        "@drawable/tv_banner_art" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml") and
+        "@drawable/tv_banner_wordmark_art" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml"),
+        "TV launcher banner must use approved photo art and readable frost lettering")
+for module in ("sender", "receiver"):
+    icon = read(f"{module}/src/main/res/drawable/launcher_icon_cosmic.xml")
+    require("@drawable/launcher_icon_art" in icon and "@drawable/astronaut_mark" not in icon,
+            f"{module}: launcher icon must use the photo crop without tiny text")
+
 require("attachDialogSnow(dialog)" in tv,
         "TV dialogs must attach decorative snowfall")
 require("sideBandWidthDp = if (streamActive) 202 else 0" in tv,
