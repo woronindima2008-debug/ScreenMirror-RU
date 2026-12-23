@@ -3,7 +3,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 val cosmicReferenceRes = layout.buildDirectory.dir("generated/res/cosmicReference")
 val generateCosmicReferenceArt by tasks.registering(Exec::class) {
     val referenceImage = rootProject.file("assets/menu_reference.png")
-    val backgroundImage = rootProject.file("assets/1515230_original_2208x3924_1794289499.jpg")
+    val backgroundImage = rootProject.file("assets/99px_ru_wallpaper_346478_kosmonavt_v_kosmose_v_oblakah.jpg")
     val output = cosmicReferenceRes.get().dir("drawable-nodpi").asFile
     inputs.file(referenceImage)
     inputs.file(backgroundImage)
