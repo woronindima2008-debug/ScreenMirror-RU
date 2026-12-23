@@ -29,6 +29,14 @@ val generateCosmicReferenceArt by tasks.registering {
         crop("launcher_icon_art.png", 96, 66, 190, 190)
         // Astronaut photo crop used by the wide Android TV launcher banner.
         crop("tv_banner_art.png", 96, 66, 190, 190)
+        val bannerBackground = java.awt.image.BufferedImage(320, 180, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        val bgGraphics = bannerBackground.createGraphics()
+        bgGraphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+        bgGraphics.drawImage(source.getSubimage(20, 447, 430, 242), 0, 0, 320, 180, null)
+        bgGraphics.dispose()
+        check(ImageIO.write(bannerBackground, "png", File(output, "tv_banner_background.png"))) {
+            "PNG writer unavailable for TV banner background"
+        }
         // Render crisp, frost-topped lettering for the wide TV launcher tile.
         val wordmark = java.awt.image.BufferedImage(320, 180, java.awt.image.BufferedImage.TYPE_INT_ARGB)
         val g = wordmark.createGraphics()
