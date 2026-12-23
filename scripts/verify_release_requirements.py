@@ -63,7 +63,7 @@ snow_sender = read("sender/src/main/java/ru/screenmirror/snow/SnowfallView.kt")
 snow_receiver = read("receiver/src/main/java/ru/screenmirror/snow/SnowfallView.kt")
 require(bool(snow_sender) and snow_sender == snow_receiver,
         "Phone and TV must use the same snowfall implementation")
-require("postInvalidateDelayed(66L)" in snow_sender and "List(10)" in snow_sender and
+require("postInvalidateDelayed(66L)" in snow_sender and "List(14)" in snow_sender and "(34f + random.nextFloat() * 22f)" in snow_sender and
         "canvas.drawLine" in snow_sender and "drawCircle" not in snow_sender and
         "isClickable = false" in snow_sender and "isLongClickable = false" in snow_sender and
         "isFocusable = false" in snow_sender and "isFocusableInTouchMode = false" in snow_sender and
