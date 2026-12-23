@@ -177,13 +177,20 @@ require("rootLayout.addOnLayoutChangeListener" in tv_full and
 require("Создатель приложения — Дмитрий Воронин" in tv,
         "TV creator caption missing")
 
-# Clock and both battery indicators are TV-only. Phone percentage is sent over the
-# existing control channel; remote battery must be a real platform reading or unavailable.
-require("tvClock" in tv and "SimpleDateFormat(\"HH:mm" in tv and "EEE, d MMM" in tv,
-        "TV must display a digital clock based on the TV's own system time")
-require("phoneBatteryStatus" in tv and "remoteBatteryStatus" in tv and
-        "getBatteryState" in tv and "нет данных" in battery_view,
-        "TV must display phone and remote battery indicators without inventing remote charge")
+# The TV shows the phone battery and a Metro-style clock with the complete local date.
+# Remote-control battery is intentionally absent because the stock TV does not expose it reliably.
+require("tvClock" in tv and "SimpleDateFormat(\"HH:mm" in tv and "EEEE, d MMMM yyyy" in tv and
+        "0xFFFFC46B" in tv and "0xFFFFB84D" in tv,
+        "TV must display the Metro-style clock with weekday, day, month and year")
+require("phoneBatteryStatus" in tv and "remoteBatteryStatus" not in tv and
+        "remoteBatteryTicker" not in tv and "updateRemoteBattery" not in tv,
+        "TV must show phone battery only and completely omit unavailable remote battery")
+require("drawRoundRect" in tv and "matrix.width" in tv,
+        "TV pairing QR must use the branded rounded-module treatment without changing its encoded matrix")
+require("R.drawable.profile_photo" in tv and "Фотография создателя приложения" in tv,
+        "TV main menu must place the creator portrait beside the creator caption")
+require("window.decorView.post" in phone and "shouldLaunchScanner" in phone,
+        "Phone QR scanner must launch after the camera permission callback completes")
 require("writeInt(6)" in service and "BatteryManager.EXTRA_LEVEL" in service and
         "6 ->" in tv,
         "Phone battery percentage must be sent to the TV during mirroring")
@@ -235,7 +242,8 @@ if errors:
     sys.exit(1)
 
 print("Release guardrails passed: manifests, launchers, shared snowfall, phone controls,")
-print("TV side-band mirroring, notifications, creator captions, portrait identity and icy banner.")
+print("TV side-band mirroring, notifications, Metro clock, phone-only battery, QR styling,")
+print("creator portrait identity and icy banner.")
 print("Note: structural checks do not replace visual/device testing.")
 
 # Release build trigger: both phone and TV APKs are assembled only after this guardrail suite passes.
