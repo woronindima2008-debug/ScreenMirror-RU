@@ -17,7 +17,6 @@ import android.os.Looper
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.view.Gravity
-import android.view.InputDevice
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -376,7 +375,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         })
         brandingPanel.visibility = View.GONE
 
-        // TV-only status strip: local TV clock, phone battery and remote battery.
+        // TV-only status strip: Metro-style local clock and the connected phone battery.
         fun statusChip(label: String): TextView = TextView(this).apply {
             text = label
             textSize = 14f
