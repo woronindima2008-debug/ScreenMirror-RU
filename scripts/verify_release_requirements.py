@@ -209,8 +209,8 @@ require("phoneBatteryStatus" in tv and "remoteBatteryStatus" not in tv and
         "TV must show phone battery only and completely omit unavailable remote battery")
 require("drawRect(left, top" in tv and "matrix.width" in tv and
         "0xFFFFFFFF.toInt()" in tv and "0xFF064B78.toInt()" in tv and
-        "D M T   •   METRO LINK" in tv,
-        "TV pairing QR must use high-contrast icy white-blue square modules inside the branded Metro Link frame")
+        "D M T   •   METRO LINK" not in tv,
+        "TV pairing QR must retain high-contrast icy white-blue square modules without the unwanted Metro Link heading")
 require("R.drawable.profile_photo" in tv and "Фотография создателя приложения" in tv,
         "TV main menu must place the creator portrait beside the creator caption")
 require("pendingQrLaunch" in phone and
