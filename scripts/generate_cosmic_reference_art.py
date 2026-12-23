@@ -61,17 +61,55 @@ if module == "receiver":
 
     wordmark = Image.new("RGBA", (1280, 720), (0, 0, 0, 0))
     wd = ImageDraw.Draw(wordmark)
-    # Reserve the left third for the astronaut and centre the two-line title in the remaining area.
     area_left, area_right = 330, 1180
-    for text, y, font in [("Dmitry", 215, top_font), ("Translation", 365, bottom_font)]:
-        bbox = wd.textbbox((0, 0), text, font=font, stroke_width=1)
+    for label, y, preferred_size in [("Dmitry", 215, 150), ("Translation", 365, 112)]:
+        size = preferred_size
+        font = ImageFont.truetype(font_bold, size) if font_bold else ImageFont.load_default()
+        bbox = wd.textbbox((0, 0), label, font=font)
+        while bbox[2] - bbox[0] > area_right - area_left and size > 58:
+            size -= 4
+            font = ImageFont.truetype(font_bold, size) if font_bold else ImageFont.load_default()
+            bbox = wd.textbbox((0, 0), label, font=font)
         text_width = bbox[2] - bbox[0]
-        x = area_left + (area_right - area_left - text_width) / 2
-        wd.text((x+4, y+5), text, font=font, fill=(35, 177, 235, 100), stroke_width=3, stroke_fill=(35, 177, 235, 95))
-        wd.text((x, y), text, font=font, fill=(232, 249, 255, 255), stroke_width=1, stroke_fill=(103, 207, 255, 255))
-    # Small restrained frost highlights, not a texture that obscures the lettering.
-    for x in range(370, 1180, 44):
-        wd.line((x, 205, x+3, 199), fill=(255, 255, 255, 110), width=2)
+        x = int(area_left + (area_right - area_left - text_width) / 2)
+
+        # Deep outline and offset shadow keep the wordmark legible on bright nebula details.
+        wd.text((x + 7, y + 9), label, font=font, fill=(0, 5, 16, 220),
+                stroke_width=15, stroke_fill=(0, 5, 16, 235))
+        wd.text((x, y), label, font=font, fill=(80, 190, 245, 255),
+                stroke_width=11, stroke_fill=(32, 132, 205, 255))
+
+        # Build the glyph fill from a snowy ice gradient, then clip real frost specks to the letters.
+        mask = Image.new("L", (1280, 720), 0)
+        md = ImageDraw.Draw(mask)
+        md.text((x, y), label, font=font, fill=255)
+        fill = Image.new("RGBA", (1280, 720), (0, 0, 0, 0))
+        fd = ImageDraw.Draw(fill)
+        top = max(0, y - 4)
+        bottom = min(720, y + (bbox[3] - bbox[1]) + 12)
+        for py in range(top, bottom):
+            t = (py - top) / max(1, bottom - top - 1)
+            col = (int(255 - 13*t), int(255 - 4*t), 255, 255)
+            fd.line((x - 2, py, x + text_width + 2, py), fill=col)
+        fill.putalpha(mask)
+        wordmark.alpha_composite(fill)
+
+        specks = Image.new("RGBA", (1280, 720), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(specks)
+        for _ in range(max(240, text_width * 2)):
+            px = random.randint(max(0, x), min(1279, x + text_width))
+            py = random.randint(max(0, top), min(719, bottom))
+            if mask.getpixel((px, py)) > 0:
+                radius = random.choice((1, 1, 2))
+                sd.ellipse((px-radius, py-radius, px+radius, py+radius),
+                           fill=(255, 255, 255, random.randint(100, 235)))
+        wordmark.alpha_composite(specks)
+
+    # A few restrained icy glints sit on the letter surfaces, not over the background.
+    for x, y in [(430, 250), (690, 278), (930, 405), (1100, 450), (590, 450)]:
+        if 0 <= x < 1280 and 0 <= y < 720:
+            wd.line((x-5, y, x+5, y), fill=(255, 255, 255, 220), width=2)
+            wd.line((x, y-5, x, y+5), fill=(255, 255, 255, 220), width=2)
     wordmark.save(out / "tv_banner_wordmark_art.png", format="PNG", optimize=True)
 
 print(f"Generated native-resolution cosmic artwork for {module} in {out}")
