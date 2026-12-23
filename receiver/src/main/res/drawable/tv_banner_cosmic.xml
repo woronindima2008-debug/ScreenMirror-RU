@@ -1,5 +1,5 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/cosmic_photo_background"/>
+    <item android:drawable="@drawable/tv_banner_background"/>
     <item>
         <shape android:shape="rectangle">
             <solid android:color="#66020916"/>
