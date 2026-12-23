@@ -35,8 +35,8 @@ class MetroNixieClockView(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val desiredWidth = (250f * density).toInt()
-        val desiredHeight = (82f * density).toInt()
+        val desiredWidth = (230f * density).toInt()
+        val desiredHeight = (76f * density).toInt()
         setMeasuredDimension(
             resolveSize(desiredWidth, widthMeasureSpec),
             resolveSize(desiredHeight, heightMeasureSpec)
