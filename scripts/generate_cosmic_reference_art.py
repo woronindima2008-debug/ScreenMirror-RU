@@ -24,75 +24,21 @@ out.mkdir(parents=True, exist_ok=True)
 W, H = 1920, 1080
 random.seed(20261223)
 
-# Deep navy vertical gradient with a subtle blue lift through the centre.
-base = Image.new("RGB", (W, H))
-draw = ImageDraw.Draw(base)
-stops = [(0.0, (2, 7, 19)), (0.42, (5, 18, 43)), (0.72, (4, 14, 35)), (1.0, (2, 6, 18))]
-for y in range(H):
-    t = y / (H - 1)
-    for i in range(len(stops) - 1):
-        if stops[i][0] <= t <= stops[i + 1][0]:
-            p = (t - stops[i][0]) / (stops[i + 1][0] - stops[i][0])
-            c = tuple(round(stops[i][1][k] * (1-p) + stops[i+1][1][k] * p) for k in range(3))
-            draw.line((0, y, W, y), fill=c)
-            break
+# Use the actual astronaut/planet artwork from the approved mockup. The previous
+# procedural star field looked like a snow texture and omitted the astronaut.
+reference = Image.open(reference_path).convert("RGB")
+cosmic_crop = reference.crop((18, 431, 453, 705))
+connection_crop = reference.crop((18, 756, 453, 1005))
+if cosmic_crop.width < 300 or connection_crop.width < 300:
+    raise SystemExit("Approved cosmic background crop is outside the reference image")
 
-# Broad, soft nebula clouds: layered radial glows with no hard edges.
-def glow(cx, cy, rx, ry, color, alpha):
-    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ld = ImageDraw.Draw(layer)
-    ld.ellipse((cx-rx, cy-ry, cx+rx, cy+ry), fill=(*color, alpha))
-    layer = layer.filter(ImageFilter.GaussianBlur(max(rx, ry) * 0.42))
-    return layer
-
-canvas = base.convert("RGBA")
-for spec in [
-    (520, 390, 600, 300, (13, 74, 145), 58),
-    (1450, 240, 560, 310, (17, 83, 158), 54),
-    (1120, 760, 760, 250, (9, 55, 116), 48),
-    (300, 900, 520, 230, (8, 42, 94), 42),
-    (960, 470, 300, 190, (24, 117, 180), 24),
-    (1660, 760, 360, 220, (22, 75, 145), 30),
-]:
-    canvas = Image.alpha_composite(canvas, glow(*spec))
-
-# Fine cloud texture, blended gently into the nebula so the artwork stays calm behind UI.
-noise = Image.effect_noise((480, 270), 88).resize((W, H), Image.Resampling.BICUBIC)
-noise = noise.filter(ImageFilter.GaussianBlur(10))
-mask = noise.point(lambda v: max(0, min(34, int((v - 118) * 0.42))))
-cloud = Image.new("RGBA", (W, H), (40, 133, 205, 0))
-cloud.putalpha(mask)
-canvas = Image.alpha_composite(canvas, cloud)
-
-# Fine blue haze streaks.
-streaks = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-sd = ImageDraw.Draw(streaks)
-for i in range(18):
-    y = random.randint(120, 1000)
-    x1 = random.randint(-300, 800)
-    x2 = random.randint(1000, 2200)
-    sd.line((x1, y, x2, y-random.randint(50, 180)), fill=(48, 135, 205, random.randint(7, 18)), width=random.randint(2, 8))
-streaks = streaks.filter(ImageFilter.GaussianBlur(26))
-canvas = Image.alpha_composite(canvas, streaks)
-
-# Stars are rendered at native resolution, with a few subtle six-point glints.
-stars = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-sd = ImageDraw.Draw(stars)
-for _ in range(620):
-    x, y = random.randrange(W), random.randrange(H)
-    r = random.choices([1, 2, 3], [0.72, 0.24, 0.04])[0]
-    a = random.randint(75, 205)
-    col = random.choice([(207, 235, 255, a), (132, 205, 255, a), (230, 248, 255, a)])
-    sd.ellipse((x-r, y-r, x+r, y+r), fill=col)
-for x, y in [(260, 210), (1510, 170), (1680, 610), (690, 830), (1040, 310), (410, 680)]:
-    sd.line((x-8, y, x+8, y), fill=(220, 246, 255, 155), width=2)
-    sd.line((x, y-8, x, y+8), fill=(220, 246, 255, 155), width=2)
-    sd.ellipse((x-2, y-2, x+2, y+2), fill=(255, 255, 255, 220))
-canvas = Image.alpha_composite(canvas, stars)
-background = canvas.convert("RGB")
+# Keep the composition from the approved mockup and render it at native app
+# resource dimensions. This is a deliberate resample of the approved artwork,
+# not a newly invented star/snow background.
+background = cosmic_crop.resize((W, H), Image.Resampling.LANCZOS)
 background.save(out / "cosmic_photo_background.png", format="PNG", optimize=True)
-
-background.save(out / "connection_photo_background.png", format="PNG", optimize=True)
+connection_background = connection_crop.resize((W, H), Image.Resampling.LANCZOS)
+connection_background.save(out / "connection_photo_background.png", format="PNG", optimize=True)
 
 # Preserve the exact approved astronaut artwork from the supplied menu reference.
 # Only its pixel dimensions change; the phone launcher icon composition stays identical.
