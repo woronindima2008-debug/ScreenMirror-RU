@@ -138,7 +138,7 @@ require("clipChildren = true" in phone and "clipToPadding = true" in phone and
 require("android:hardwareAccelerated=\"true\"" in read("sender/src/main/AndroidManifest.xml"),
         "QR camera preview requires hardware acceleration")
 require("sendBufferSize = 256 * 1024" in service and "out.writeLong(info.presentationTimeUs)" in service and
-        "val presentationTimeUs = input.readLong()" in tv_full,
+        "val presentationTimeUs = input.readLong()" in tv,
         "Mirroring transport must preserve sender timestamps and avoid excessive socket send buffering")
 require("R.drawable.connection_photo_background" in tv,
         "TV dialogs must use the approved connection photograph")
