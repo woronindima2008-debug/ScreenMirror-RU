@@ -26,18 +26,19 @@ out.mkdir(parents=True, exist_ok=True)
 W, H = 1920, 1080
 random.seed(20261223)
 
-# Use the user's approved full-resolution photograph for all app backgrounds.
-# Keep a portrait crop for the phone and a separate 16:9 crop for Android TV;
-# never upscale the tiny mockup crops that caused the previous blurred result.
+# Use the user's uploaded full-resolution photograph for all app backgrounds.
+# The new source is landscape: retain the astronaut in the phone's portrait crop
+# while using the complete 16:9 composition for Android TV.
 photo = Image.open(background_path).convert("RGB")
-if photo.width < 1000 or photo.height < 1600:
+if min(photo.size) < 900:
     raise SystemExit(f"Approved background photo is unexpectedly small: {photo.size}")
 if module == "sender":
     canvas_size = (1440, 2560)
-    fit = ImageOps.fit(photo, canvas_size, method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+    focal_x = 0.64 if photo.width > photo.height else 0.5
+    fit = ImageOps.fit(photo, canvas_size, method=Image.Resampling.LANCZOS, centering=(focal_x, 0.5))
 else:
     canvas_size = (1920, 1080)
-    fit = ImageOps.fit(photo, canvas_size, method=Image.Resampling.LANCZOS, centering=(0.5, 0.48))
+    fit = ImageOps.fit(photo, canvas_size, method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
 background = fit.filter(ImageFilter.UnsharpMask(radius=1.2, percent=105, threshold=3))
 background.save(out / "cosmic_photo_background.png", format="PNG", optimize=True)
 
