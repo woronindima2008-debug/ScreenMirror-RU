@@ -127,6 +127,19 @@ require("generate_cosmic_reference_art.py" in read("receiver/build.gradle.kts") 
 require("R.drawable.cosmic_photo_background" in phone and
         "R.drawable.cosmic_photo_background" in tv,
         "Both app home screens must use the approved cosmic photograph")
+require("reference.crop((18, 431, 453, 705))" in art_generator and
+        "reference.crop((18, 756, 453, 1005))" in art_generator,
+        "Cosmic and connection backgrounds must come from the approved astronaut artwork crops")
+require("dialog.window?.setBackgroundDrawableResource(R.drawable.connection_photo_background)" in phone,
+        "Phone permission dialogs must use the approved cosmic connection background")
+require("clipChildren = true" in phone and "clipToPadding = true" in phone and
+        "setMargins(pad / 2, pad / 2, pad / 2, pad / 2)" in phone,
+        "Phone main-menu card and decorative borders must remain inside screen bounds")
+require("android:hardwareAccelerated=\"true\"" in read("sender/src/main/AndroidManifest.xml"),
+        "QR camera preview requires hardware acceleration")
+require("sendBufferSize = 256 * 1024" in service and "out.writeLong(info.presentationTimeUs)" in service and
+        "val presentationTimeUs = input.readLong()" in tv_full,
+        "Mirroring transport must preserve sender timestamps and avoid excessive socket send buffering")
 require("R.drawable.connection_photo_background" in tv,
         "TV dialogs must use the approved connection photograph")
 require("@drawable/tv_banner_background" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml") and
