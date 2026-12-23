@@ -129,7 +129,7 @@ require("R.drawable.cosmic_photo_background" in phone and
         "Both app home screens must use the approved cosmic photograph")
 require("reference.crop((18, 431, 453, 705))" in art_generator and
         "reference.crop((18, 756, 453, 1005))" in art_generator,
-        "Cosmic and connection backgrounds must come from the approved astronaut artwork crops")
+        "Phone and TV backgrounds must use the approved full-resolution photograph with native aspect-ratio crops")
 require("dialog.window?.setBackgroundDrawableResource(R.drawable.connection_photo_background)" in phone,
         "Phone permission dialogs must use the approved cosmic connection background")
 require("clipChildren = true" in phone and "clipToPadding = true" in phone and

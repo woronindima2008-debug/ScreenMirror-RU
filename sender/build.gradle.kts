@@ -3,12 +3,14 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 val cosmicReferenceRes = layout.buildDirectory.dir("generated/res/cosmicReference")
 val generateCosmicReferenceArt by tasks.registering(Exec::class) {
     val referenceImage = rootProject.file("assets/menu_reference.png")
+    val backgroundImage = rootProject.file("assets/1515230_original_2208x3924_1794289499.jpg")
     val output = cosmicReferenceRes.get().dir("drawable-nodpi").asFile
     inputs.file(referenceImage)
+    inputs.file(backgroundImage)
     outputs.dir(cosmicReferenceRes)
     doFirst { output.mkdirs() }
     commandLine("python3", rootProject.file("scripts/generate_cosmic_reference_art.py").absolutePath,
-        referenceImage.absolutePath, output.absolutePath, "sender")
+        referenceImage.absolutePath, backgroundImage.absolutePath, output.absolutePath, "sender")
 }
 
 android {

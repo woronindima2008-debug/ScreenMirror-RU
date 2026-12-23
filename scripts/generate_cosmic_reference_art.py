@@ -9,39 +9,41 @@ from pathlib import Path
 import math
 import random
 import sys
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
-if len(sys.argv) != 4:
-    raise SystemExit("usage: generate_cosmic_reference_art.py INPUT_IMAGE OUTPUT_DIR MODULE")
-reference_path, output_path, module = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+if len(sys.argv) != 5:
+    raise SystemExit("usage: generate_cosmic_reference_art.py MENU_REFERENCE BACKGROUND_PHOTO OUTPUT_DIR MODULE")
+reference_path, background_path, output_path, module = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
 if module not in {"sender", "receiver"}:
     raise SystemExit("module must be sender or receiver")
 if not reference_path.is_file():
     raise SystemExit(f"Approved menu reference image is missing: {reference_path}")
+if not background_path.is_file():
+    raise SystemExit(f"Approved cosmic background photo is missing: {background_path}")
 out = output_path
 out.mkdir(parents=True, exist_ok=True)
 
 W, H = 1920, 1080
 random.seed(20261223)
 
-# Use the actual astronaut/planet artwork from the approved mockup. The previous
-# procedural star field looked like a snow texture and omitted the astronaut.
-reference = Image.open(reference_path).convert("RGB")
-cosmic_crop = reference.crop((18, 431, 453, 705))
-connection_crop = reference.crop((18, 756, 453, 1005))
-if cosmic_crop.width < 300 or connection_crop.width < 300:
-    raise SystemExit("Approved cosmic background crop is outside the reference image")
-
-# Keep the composition from the approved mockup and render it at native app
-# resource dimensions. This is a deliberate resample of the approved artwork,
-# not a newly invented star/snow background.
-background = cosmic_crop.resize((W, H), Image.Resampling.LANCZOS).filter(
-    ImageFilter.UnsharpMask(radius=1.6, percent=125, threshold=3)
-)
+# Use the user's approved full-resolution photograph for all app backgrounds.
+# Keep a portrait crop for the phone and a separate 16:9 crop for Android TV;
+# never upscale the tiny mockup crops that caused the previous blurred result.
+photo = Image.open(background_path).convert("RGB")
+if photo.width < 1000 or photo.height < 1600:
+    raise SystemExit(f"Approved background photo is unexpectedly small: {photo.size}")
+if module == "sender":
+    canvas_size = (1440, 2560)
+    fit = ImageOps.fit(photo, canvas_size, method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+else:
+    canvas_size = (1920, 1080)
+    fit = ImageOps.fit(photo, canvas_size, method=Image.Resampling.LANCZOS, centering=(0.5, 0.48))
+background = fit.filter(ImageFilter.UnsharpMask(radius=1.2, percent=105, threshold=3))
 background.save(out / "cosmic_photo_background.png", format="PNG", optimize=True)
-connection_background = connection_crop.resize((W, H), Image.Resampling.LANCZOS).filter(
-    ImageFilter.UnsharpMask(radius=1.4, percent=115, threshold=3)
-)
+
+# A darker photographic variant keeps connection dialogs and QR content readable.
+connection_background = ImageEnhance.Brightness(background).enhance(0.48)
+connection_background = ImageEnhance.Color(connection_background).enhance(0.82)
 connection_background.save(out / "connection_photo_background.png", format="PNG", optimize=True)
 
 # Preserve the exact approved astronaut artwork from the supplied menu reference.
