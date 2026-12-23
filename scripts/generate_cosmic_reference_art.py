@@ -34,7 +34,7 @@ if module == "receiver":
     font_bottom = ImageFont.truetype(font_path, 21)
     # Subtle cyan shadow, icy gradient lettering, and frost highlights directly on glyph edges.
     for text, xy, font in (("Dmitry", (132, 53), font_top), ("Translation", (132, 91), font_bottom)):
-        draw.text((xy[0] + 2, xy[3-3] + 2), text, font=font, fill=(56, 200, 255, 110), stroke_width=1, stroke_fill=(56, 200, 255, 100))
+        draw.text((xy[0] + 2, xy[1] + 2), text, font=font, fill=(56, 200, 255, 110), stroke_width=1, stroke_fill=(56, 200, 255, 100))
         mask = Image.new("L", wordmark.size, 0)
         ImageDraw.Draw(mask).text(xy, text, font=font, fill=255)
         bbox = mask.getbbox()
