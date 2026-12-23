@@ -386,7 +386,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             setPadding((8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt())
-            addView(tvClock, android.widget.LinearLayout.LayoutParams((250 * density).toInt(), (82 * density).toInt()).apply {
+            addView(tvClock, android.widget.LinearLayout.LayoutParams((230 * density).toInt(), (76 * density).toInt()).apply {
                 bottomMargin = (10 * density).toInt()
             })
             addView(notificationPanel, android.widget.LinearLayout.LayoutParams(notificationWidth, notificationHeight))
