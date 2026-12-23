@@ -369,7 +369,7 @@ class MirrorService : Service() {
 
     private fun stream(ip: String, resultCode: Int, data: Intent) {
         try {
-            videoSocket = connectWithRetry(ip, 8988).apply { tcpNoDelay = true; sendBufferSize = 2 * 1024 * 1024 }
+            videoSocket = connectWithRetry(ip, 8988).apply { tcpNoDelay = true; sendBufferSize = 256 * 1024 }
             controlSocket = connectWithRetry(ip, 8989).apply { tcpNoDelay = true }
             val metrics = android.util.DisplayMetrics()
             @Suppress("DEPRECATION")
@@ -420,6 +420,7 @@ class MirrorService : Service() {
                         if (buffer != null && info.size > 0 && formatSent) {
                             buffer.position(info.offset); buffer.limit(info.offset + info.size)
                             val bytes = ByteArray(info.size); buffer.get(bytes)
+                            out.writeLong(info.presentationTimeUs)
                             out.writeInt(bytes.size); out.write(bytes)
                         }
                         encoder!!.releaseOutputBuffer(index, false)
@@ -482,7 +483,7 @@ class MirrorService : Service() {
             record.startRecording()
             val pcm = ByteArray(min)
             val info = MediaCodec.BufferInfo()
-            var inputPtsUs = 0L
+            var inputPtsUs = System.nanoTime() / 1000L
 
             while (running && audioSocket?.isClosed == false) {
                 val n = record.read(pcm, 0, pcm.size)
@@ -524,6 +525,7 @@ class MirrorService : Service() {
                                 buffer.limit(info.offset + info.size)
                                 val packet = ByteArray(info.size)
                                 buffer.get(packet)
+                                out.writeLong(info.presentationTimeUs)
                                 out.writeInt(packet.size)
                                 out.write(packet)
                             }
@@ -593,7 +595,10 @@ class MirrorService : Service() {
                     setInteger(MediaFormat.KEY_FRAME_RATE, fps)
                     setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
                     if (Build.VERSION.SDK_INT >= 29) setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
-                    if (Build.VERSION.SDK_INT >= 30) setInteger(MediaFormat.KEY_LATENCY, 1)
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        setInteger(MediaFormat.KEY_LATENCY, 1)
+                        setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+                    }
                 }
                 val codec = try {
                     MediaCodec.createByCodecName(info.name).apply { configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) }
