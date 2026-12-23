@@ -100,10 +100,10 @@ require("openSystemSettings(intent" in phone and "intent.resolveActivity(package
         "Unsupported system settings must not crash the sender app")
 require("FEATURE_CAMERA_ANY" in phone and "QR scanner unavailable" in phone,
         "QR scanning must fail safely on devices without a camera")
-require("DmitryQrCaptureActivity" in phone and "setCaptureActivity(DmitryQrCaptureActivity::class.java)" in phone and
-        "zxing_preview_scaling_strategy=\"fitCenter\"" in read("sender/src/main/res/layout/dmitry_barcode_scanner.xml") and
-        "zxing_use_texture_view=\"true\"" in read("sender/src/main/res/layout/dmitry_barcode_scanner.xml"),
-        "Phone QR scanner must use a bounded fit-center camera preview")
+require("IntentIntegrator(this)" in phone and "setCaptureActivity(" not in phone and
+        "DmitryQrCaptureActivity" not in phone and "pendingQrLaunch" not in phone and
+        "Manifest.permission.CAMERA" in phone,
+        "Phone QR scanner must use the library's stable CaptureActivity permission flow")
 
 require("SnowfallView(this)" in tv and "applyFrostText(root)" in tv,
         "TV main screen must include snowfall and frost typography")
@@ -138,9 +138,11 @@ require("clipChildren = true" in phone and "clipToPadding = true" in phone and
         "Phone main-menu card and decorative borders must remain inside screen bounds")
 require("android:hardwareAccelerated=\"true\"" in read("sender/src/main/AndroidManifest.xml"),
         "QR camera preview requires hardware acceleration")
-require("sendBufferSize = 256 * 1024" in service and "out.writeLong(info.presentationTimeUs)" in service and
-        "val presentationTimeUs = input.readLong()" in tv,
-        "Mirroring transport must preserve sender timestamps and avoid excessive socket send buffering")
+require("sendBufferSize = 2 * 1024 * 1024" in service and
+        "out.writeLong(info.presentationTimeUs)" not in service and
+        "val presentationTimeUs = input.readLong()" not in tv and
+        "out.writeInt(bytes.size); out.write(bytes)" in service,
+        "Mirroring transport must retain the earlier stable 2 MiB socket buffer and length-prefixed frame protocol")
 require("R.drawable.connection_photo_background" in tv,
         "TV dialogs must use the approved connection photograph")
 require("@drawable/tv_banner_background" in read("receiver/src/main/res/drawable/tv_banner_cosmic.xml") and
@@ -180,18 +182,24 @@ require("Создатель приложения — Дмитрий Ворони
 
 # The TV shows the phone battery and a Metro-style clock with the complete local date.
 # Remote-control battery is intentionally absent because the stock TV does not expose it reliably.
-require("tvClock" in tv and "SimpleDateFormat(\"HH:mm" in tv and "EEEE, d MMMM yyyy" in tv and
-        "0xFFFFC46B" in tv and "0xFFFFB84D" in tv,
-        "TV must display the Metro-style clock with weekday, day, month and year")
+clock_view = read("receiver/src/main/java/ru/screenmirror/receiver/MetroNixieClockView.kt")
+require("MetroNixieClockView" in tv and "tvClock.update(Date())" in tv and
+        "HH:mm:ss" in clock_view and "EEEE" in clock_view and
+        "drawRoundRect" in clock_view and "drawText" in clock_view and
+        "0xFFFF8A32" in clock_view,
+        "TV must display the approved Metro 2033 Nixie-tube clock with seconds and full date")
 require("phoneBatteryStatus" in tv and "remoteBatteryStatus" not in tv and
         "remoteBatteryTicker" not in tv and "updateRemoteBattery" not in tv,
         "TV must show phone battery only and completely omit unavailable remote battery")
-require("drawRect(left, top" in tv and "matrix.width" in tv and "drawRoundRect" not in tv,
-        "TV pairing QR must use the branded rounded-module treatment without changing its encoded matrix")
+require("drawRect(left, top" in tv and "matrix.width" in tv and
+        "0xFFFFFFFF.toInt()" in tv and "0xFF064B78.toInt()" in tv and
+        "D M T   •   METRO LINK" in tv,
+        "TV pairing QR must use high-contrast icy white-blue square modules inside the branded Metro Link frame")
 require("R.drawable.profile_photo" in tv and "Фотография создателя приложения" in tv,
         "TV main menu must place the creator portrait beside the creator caption")
-require("window.decorView.post" in phone and "shouldLaunchScanner" in phone,
-        "Phone QR scanner must launch after the camera permission callback completes")
+require("Let JourneyApps CaptureActivity own the first-run camera permission flow" in phone and
+        "window.decorView.post" not in phone and "shouldLaunchScanner" not in phone,
+        "Phone QR scanner must use the stable library-managed first-run camera permission flow")
 require("writeInt(6)" in service and "BatteryManager.EXTRA_LEVEL" in service and
         "6 ->" in tv,
         "Phone battery percentage must be sent to the TV during mirroring")

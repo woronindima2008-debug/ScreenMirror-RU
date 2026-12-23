@@ -68,17 +68,14 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var notificationPanel: TvNotificationPanel
     private lateinit var brandingPanel: View
     private lateinit var brandingStatus: TextView
-    private lateinit var tvClock: TextView
+    private lateinit var tvClock: MetroNixieClockView
     private lateinit var phoneBatteryStatus: BatteryStatusView
     private lateinit var tvStatusStrip: View
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusTicker = object : Runnable {
         override fun run() {
             if (::tvClock.isInitialized) {
-                val now = Date()
-                val time = SimpleDateFormat("HH:mm", Locale("ru")).format(now)
-                val date = SimpleDateFormat("EEEE, d MMMM yyyy", Locale("ru")).format(now)
-                tvClock.text = "$time\n${date.replaceFirstChar { it.uppercase(Locale("ru")) }}"
+                tvClock.update(Date())
             }
             statusHandler.postDelayed(this, 1000L)
         }
@@ -156,7 +153,19 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             visibility = View.GONE
         }
         root.addView(pausedLayer, FrameLayout.LayoutParams(-1, -1))
-        qrView = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(14, 14, 14, 14); background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xFFB8EFFF.toInt(), 0xFF38C8FF.toInt(), 0xFF1263A5.toInt())).apply { setStroke(4, 0xFF38C8FF.toInt()); cornerRadius = 18f } }
+        qrView = ImageView(this@MainActivity).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            val qrPadding = (16 * resources.displayMetrics.density).toInt()
+            setPadding(qrPadding, qrPadding, qrPadding, qrPadding)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFFE8FAFF.toInt(), 0xFF65D7FF.toInt(), 0xFF174E78.toInt())
+            ).apply {
+                setStroke((3 * resources.displayMetrics.density).toInt(), 0xFFB9F0FF.toInt())
+                cornerRadius = 18 * resources.displayMetrics.density
+            }
+            elevation = 12 * resources.displayMetrics.density
+        }
         status = TextView(this@MainActivity).apply {
             text = "Dmitry Translation\nОжидание подключения телефона…"
             textSize = 16f
@@ -399,23 +408,12 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 setStroke((1 * density).toInt(), 0x8838C8FF.toInt())
             }
         }
-        tvClock = TextView(this).apply {
-            text = "00:00\nДата"
-            textSize = 17f
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            setTextColor(0xFFFFC46B.toInt())
-            setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
-            setPadding((16 * density).toInt(), (10 * density).toInt(), (16 * density).toInt(), (10 * density).toInt())
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 12 * density
-                setColor(0xEE17191D.toInt())
-                setStroke((2 * density).toInt(), 0xFFFFB84D.toInt())
-            }
-            setShadowLayer(8f, 0f, 0f, 0xFFFFA52E.toInt())
+        tvClock = MetroNixieClockView(this).apply {
+            update(Date())
+            contentDescription = "Часы Metro 2033: время с секундами и полная дата"
         }
         phoneBatteryStatus = BatteryStatusView(this, "Телефон")
-        statusStrip.addView(tvClock, android.widget.LinearLayout.LayoutParams(-2, -2).apply { rightMargin = (8 * density).toInt() })
+        statusStrip.addView(tvClock, android.widget.LinearLayout.LayoutParams((330 * density).toInt(), (104 * density).toInt()).apply { rightMargin = (8 * density).toInt() })
         statusStrip.addView(phoneBatteryStatus, android.widget.LinearLayout.LayoutParams(-2, -2))
         tvStatusStrip = statusStrip
         root.addView(statusStrip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
@@ -517,13 +515,30 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         val content = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding((18 * density).toInt(), (12 * density).toInt(), (18 * density).toInt(), (12 * density).toInt())
+            setPadding((20 * density).toInt(), (14 * density).toInt(), (20 * density).toInt(), (16 * density).toInt())
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xF41A252C.toInt(), 0xF4081118.toInt(), 0xF41D2C35.toInt())
+            ).apply {
+                cornerRadius = 20 * density
+                setStroke((2 * density).toInt(), 0xFF73DFFF.toInt())
+            }
+            addView(TextView(this@MainActivity).apply {
+                text = "D M T   •   METRO LINK"
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFB9F0FF.toInt())
+                letterSpacing = 0.12f
+                setPadding(0, 0, 0, (10 * density).toInt())
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
             addView(qrView, android.widget.LinearLayout.LayoutParams((300 * density).toInt(), (300 * density).toInt()))
             addView(TextView(this@MainActivity).apply {
-                text = "Откройте Dmitry Translation на телефоне и отсканируйте этот QR-код. Оба устройства должны быть в одной сети."
-                textSize = 14f
+                text = "ОТСКАНИРУЙТЕ КОД НА ТЕЛЕФОНЕ  •  ОБА УСТРОЙСТВА В ОДНОЙ СЕТИ"
+                textSize = 11f
                 gravity = Gravity.CENTER
-                setTextColor(0xFFE7F7FF.toInt())
+                setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFB9F0FF.toInt())
                 setPadding(0, (12 * density).toInt(), 0, 0)
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
@@ -606,13 +621,14 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 // patterns and timing patterns remain standards-compliant and easy to scan.
                 val qrBitmap = Bitmap.createBitmap(420, 420, Bitmap.Config.ARGB_8888)
                 val canvas = android.graphics.Canvas(qrBitmap)
-                canvas.drawColor(0xFFEAFBFF.toInt())
+                // High-contrast icy-blue QR: pure white quiet field and deep-blue square modules.
+                canvas.drawColor(0xFFFFFFFF.toInt())
                 val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    color = 0xFF07365C.toInt()
+                    color = 0xFF064B78.toInt()
                     style = android.graphics.Paint.Style.FILL
                 }
                 val cell = 420f / matrix.width.toFloat()
-                val inset = cell * 0.035f
+                val inset = 0f
                 for (y in 0 until matrix.height) {
                     for (x in 0 until matrix.width) {
                         if (matrix[x, y]) {
@@ -823,7 +839,6 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 runOnUiThread { status.visibility = View.GONE }
                 val info = MediaCodec.BufferInfo()
                 while (alive.get() && !socket.isClosed) {
-                    val presentationTimeUs = input.readLong()
                     val packet = readPacket(input)
                     val ix = codec.dequeueInputBuffer(10000)
                     if (ix >= 0) {
@@ -831,7 +846,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         buffer.clear()
                         require(packet.size <= buffer.remaining())
                         buffer.put(packet)
-                        codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)
+                        codec.queueInputBuffer(ix, 0, packet.size, System.nanoTime() / 1000L, 0)
                     }
                     var out = codec.dequeueOutputBuffer(info, 0)
                     while (out >= 0) {

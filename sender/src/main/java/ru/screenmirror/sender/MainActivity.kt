@@ -38,7 +38,6 @@ class MainActivity : Activity() {
     private var notificationPermissionHandled = false
     private var permissionPanelReturn = false
     private var permissionsDialog: AlertDialog? = null
-    private var pendingQrLaunch = false
     private var discovery: NsdManager? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
 
@@ -157,12 +156,9 @@ class MainActivity : Activity() {
         layout.addView(address, ViewGroup.LayoutParams(-1, -2))
         layout.addView(emberButton("Найти телевизор автоматически") { discoverTv() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
         layout.addView(emberButton("Сканировать QR-код") {
-                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                    launchQrScanner()
-                } else {
-                    pendingQrLaunch = true
-                    requestPermissions(arrayOf(Manifest.permission.CAMERA), cameraPermissionRequest)
-                }
+                // Let JourneyApps CaptureActivity own the first-run camera permission flow.
+                // This is the scanner path used by the earlier working builds.
+                launchQrScanner()
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad / 2 })
         layout.addView(emberButton("Начать трансляцию") {
                 if (address.text.toString().trim().isBlank()) {
@@ -226,7 +222,6 @@ class MainActivity : Activity() {
         }
         try {
             IntentIntegrator(this)
-                .setCaptureActivity(DmitryQrCaptureActivity::class.java)
                 .setDesiredBarcodeFormats(listOf("QR_CODE"))
                 .setPrompt("Наведите камеру на QR-код DmitryTranslation на телевизоре")
                 .setBeepEnabled(false)
@@ -442,22 +437,10 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == cameraPermissionRequest) {
-            val shouldLaunchScanner = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && pendingQrLaunch
-            pendingQrLaunch = false
-            if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
-                status.text = "Доступ к камере не выдан: сканирование QR-кода недоступно."
-            }
-            if (shouldLaunchScanner) {
-                // Start camera preview after Android finishes the permission-result callback.
-                window.decorView.post {
-                    if (!isFinishing && !isDestroyed && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                        launchQrScanner()
-                    }
-                }
-            }
+        if (requestCode == cameraPermissionRequest ||
+            requestCode == panelMicPermissionRequest || requestCode == panelNotificationPermissionRequest) {
             if (permissionPanelReturn) { permissionPanelReturn = false; showPermissionsPanel() }
-        } else if (requestCode == panelMicPermissionRequest || requestCode == panelNotificationPermissionRequest) {
+        } else if (requestCode == notificationPermissionRequest) {
             if (permissionPanelReturn) { permissionPanelReturn = false; showPermissionsPanel() }
         } else if (requestCode == notificationPermissionRequest) {
             notificationPermissionHandled = true
