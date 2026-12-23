@@ -420,6 +420,8 @@ class MirrorService : Service() {
                         if (buffer != null && info.size > 0 && formatSent) {
                             buffer.position(info.offset); buffer.limit(info.offset + info.size)
                             val bytes = ByteArray(info.size); buffer.get(bytes)
+                            // Preserve the encoder's source presentation timestamp for A/V timeline alignment.
+                            out.writeLong(info.presentationTimeUs)
                             out.writeInt(bytes.size); out.write(bytes)
                         }
                         encoder!!.releaseOutputBuffer(index, false)
