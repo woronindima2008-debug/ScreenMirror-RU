@@ -30,13 +30,13 @@ jobs:
       - name: Проверить согласованные требования
         run: python3 scripts/verify_release_requirements.py
       - name: Проверить компиляцию Kotlin без выпуска APK
-        if: github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        if: github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main' && !contains(github.event.head_commit.message, '[release]')
         run: gradle --no-daemon :sender:compileDebugKotlin :receiver:compileDebugKotlin
       - name: Собрать оба APK
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[release]')
         run: gradle --no-daemon assembleDebug
       - name: Проверить комплект APK
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[release]')
         shell: bash
         run: |
           set -euo pipefail
@@ -47,7 +47,7 @@ jobs:
           printf 'Телефон: %s\nТВ: %s\n' "${sender_apks[0]}" "${receiver_apks[0]}"
           sha256sum "${sender_apks[0]}" "${receiver_apks[0]}" > SHA256SUMS.txt
       - name: Опубликовать APK
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[release]')
         uses: actions/upload-artifact@v4
         with:
           name: ScreenMirror-RU-debug-apks
