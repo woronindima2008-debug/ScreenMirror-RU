@@ -37,7 +37,7 @@ jobs:
           mapfile -t receiver_apks < <(find receiver/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' | sort)
           test "${#sender_apks[@]}" -eq 1
           test "${#receiver_apks[@]}" -eq 1
-          printf 'Телефон: %s\\nТВ: %s\\n' "${sender_apks[0]}" "${receiver_apks[0]}"
+          printf 'Телефон: %s\nТВ: %s\n' "${sender_apks[0]}" "${receiver_apks[0]}"
           sha256sum "${sender_apks[0]}" "${receiver_apks[0]}" > SHA256SUMS.txt
       - name: Опубликовать APK
         uses: actions/upload-artifact@v4
