@@ -99,8 +99,8 @@ if module == "receiver":
     # Reuse the app's approved astronaut mark, but render it sharply at banner size.
     try:
         font_bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-        top_font = ImageFont.truetype(font_bold, 118)
-        bottom_font = ImageFont.truetype(font_bold, 92)
+        top_font = ImageFont.truetype(font_bold, 168)
+        bottom_font = ImageFont.truetype(font_bold, 132)
     except OSError:
         top_font = ImageFont.load_default()
         bottom_font = ImageFont.load_default()
@@ -108,7 +108,7 @@ if module == "receiver":
     wordmark = Image.new("RGBA", (1280, 720), (0, 0, 0, 0))
     wd = ImageDraw.Draw(wordmark)
     # Reserve the left third for the astronaut and centre the two-line title in the remaining area.
-    area_left, area_right = 430, 1240
+    area_left, area_right = 330, 1180
     for text, y, font in [("Dmitry", 215, top_font), ("Translation", 365, bottom_font)]:
         bbox = wd.textbbox((0, 0), text, font=font, stroke_width=1)
         text_width = bbox[2] - bbox[0]
@@ -116,7 +116,7 @@ if module == "receiver":
         wd.text((x+4, y+5), text, font=font, fill=(35, 177, 235, 100), stroke_width=3, stroke_fill=(35, 177, 235, 95))
         wd.text((x, y), text, font=font, fill=(232, 249, 255, 255), stroke_width=1, stroke_fill=(103, 207, 255, 255))
     # Small restrained frost highlights, not a texture that obscures the lettering.
-    for x in range(470, 1220, 44):
+    for x in range(370, 1180, 44):
         wd.line((x, 205, x+3, 199), fill=(255, 255, 255, 110), width=2)
     wordmark.save(out / "tv_banner_wordmark_art.png", format="PNG", optimize=True)
 
