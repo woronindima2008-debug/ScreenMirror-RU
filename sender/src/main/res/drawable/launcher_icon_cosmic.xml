@@ -1,0 +1,10 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="18dp"/>
+            <gradient android:angle="135" android:startColor="#020916" android:centerColor="#071B36" android:endColor="#020916"/>
+            <stroke android:width="2dp" android:color="#FF38C8FF"/>
+        </shape>
+    </item>
+    <item android:drawable="@drawable/launcher_icon_art" android:gravity="center" android:width="88dp" android:height="88dp"/>
+</layer-list>

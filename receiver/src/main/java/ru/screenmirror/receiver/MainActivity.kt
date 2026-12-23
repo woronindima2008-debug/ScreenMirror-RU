@@ -1,6 +1,7 @@
 package ru.screenmirror.receiver
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.media.AudioAttributes
@@ -11,6 +12,9 @@ import android.media.MediaFormat
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.view.Gravity
 import android.view.Surface
@@ -21,6 +25,7 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import ru.screenmirror.snow.SnowfallView
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import java.io.DataInputStream
@@ -28,6 +33,9 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.net.NetworkInterface
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity(), SurfaceHolder.Callback {
@@ -39,9 +47,12 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     private lateinit var qrView: ImageView
     private lateinit var pairingPanel: View
     private lateinit var rootLayout: FrameLayout
+    private lateinit var snowfallView: SnowfallView
     private val alive = AtomicBoolean(true)
     @Volatile private var renderSurface: Surface? = null
     @Volatile private var videoPaused = false
+    @Volatile private var lastVideoWidth = 0
+    @Volatile private var lastVideoHeight = 0
     @Volatile private var server: ServerSocket? = null
     @Volatile private var controlServer: ServerSocket? = null
     @Volatile private var audioServer: ServerSocket? = null
@@ -53,6 +64,24 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     // Keep the window-scoped display preference so the TV output mode can be restored after mirroring.
     private var originalPreferredDisplayModeId: Int? = null
     private var requestedDisplayModeId: Int? = null
+    private var receiverWifiLock: WifiManager.WifiLock? = null
+    private lateinit var notificationPanel: TvNotificationPanel
+    private lateinit var brandingPanel: View
+    private lateinit var brandingStatus: TextView
+    private lateinit var tvClock: MetroNixieClockView
+    private lateinit var phoneBatteryStatus: BatteryStatusView
+    private lateinit var tvStatusStrip: View
+    private lateinit var tvRightPanel: View
+    private val statusHandler = Handler(Looper.getMainLooper())
+    private val statusTicker = object : Runnable {
+        override fun run() {
+            if (::tvClock.isInitialized) {
+                tvClock.update(Date())
+            }
+            statusHandler.postDelayed(this, 1000L)
+        }
+    }
+    private var notificationServer: NotificationSocketServer? = null
 
 
     @Volatile private var streamActive = false
@@ -67,9 +96,9 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         super.onResume()
         activityVisible = true
         if (streamActive) {
-            // Never place decorative artwork behind a live stream.
-            backgroundView.visibility = View.GONE
-            backgroundShade.visibility = View.GONE
+            // Keep the cosmic artwork visible in the side bands around the live video.
+            backgroundView.visibility = View.VISIBLE
+            backgroundShade.visibility = View.VISIBLE
             surfaceView.visibility = View.VISIBLE
             pairingPanel.visibility = View.GONE
             status.visibility = View.GONE
@@ -82,6 +111,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             status.visibility = View.VISIBLE
             pausedLayer.visibility = View.GONE
         }
+        updateStreamingChrome()
     }
 
     override fun onPause() {
@@ -89,6 +119,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         pairingPanel.visibility = View.GONE
         status.visibility = View.GONE
         pausedLayer.visibility = View.GONE
+        updateStreamingChrome()
         super.onPause()
     }
 
@@ -101,10 +132,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val root = FrameLayout(this).apply { setBackgroundColor(0xFF080503.toInt()); clipChildren = true }
+        acquireReceiverWifiLock()
+        val root = FrameLayout(this).apply { setBackgroundColor(0xFF030916.toInt()); clipChildren = true }
         rootLayout = root
         backgroundView = ImageView(this@MainActivity).apply {
-            setImageResource(R.drawable.tv_pairing_bg)
+            setImageResource(R.drawable.cosmic_photo_background)
             scaleType = ImageView.ScaleType.CENTER_CROP
             contentDescription = "Фон DmitryTranslation"
         }
@@ -117,18 +149,30 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             text = "Передача приостановлена"
             textSize = 25f
             gravity = Gravity.CENTER
-            setTextColor(0xFFFFA24A.toInt())
-            setBackgroundColor(0xFF080604.toInt())
+            setTextColor(0xFF8DE8FF.toInt())
+            setBackgroundColor(0xFF030916.toInt())
             visibility = View.GONE
         }
         root.addView(pausedLayer, FrameLayout.LayoutParams(-1, -1))
-        qrView = ImageView(this@MainActivity).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setPadding(14, 14, 14, 14); background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xFFFFD078.toInt(), 0xFFFFA62E.toInt(), 0xFFFF7A1D.toInt())).apply { setStroke(4, 0xFFFF5A1F.toInt()); cornerRadius = 18f } }
+        qrView = ImageView(this@MainActivity).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            val qrPadding = (16 * resources.displayMetrics.density).toInt()
+            setPadding(qrPadding, qrPadding, qrPadding, qrPadding)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFFE8FAFF.toInt(), 0xFF65D7FF.toInt(), 0xFF174E78.toInt())
+            ).apply {
+                setStroke((3 * resources.displayMetrics.density).toInt(), 0xFFB9F0FF.toInt())
+                cornerRadius = 18 * resources.displayMetrics.density
+            }
+            elevation = 12 * resources.displayMetrics.density
+        }
         status = TextView(this@MainActivity).apply {
-            text = "DmitryTranslation\nОжидание подключения телефона…"
+            text = "Dmitry Translation\nОжидание подключения телефона…"
             textSize = 16f
             gravity = Gravity.CENTER
             includeFontPadding = false
-            setTextColor(0xFFFFE8D5.toInt())
+            setTextColor(0xFFE7F7FF.toInt())
             setPadding(24, 12, 24, 12)
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -140,51 +184,401 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
             textSize = 14f
             gravity = Gravity.CENTER
             includeFontPadding = false
-            setTextColor(0xFFFFD5A7.toInt())
+            setTextColor(0xFFB8EFFF.toInt())
             setPadding(20, 10, 20, 10)
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
             setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
             setBackgroundColor(Color.TRANSPARENT)
         }
-        val column = android.widget.LinearLayout(this).apply {
+        fun menuButton(label: String, action: () -> Unit) = android.widget.Button(this).apply {
+            text = label
+            textSize = 15f
+            isAllCaps = false
+            isFocusable = true
+            // TV remote navigation must use a visible D-pad focus state, not touch focus.
+            isFocusableInTouchMode = false
+            backgroundTintList = null
+            stateListAnimator = null
+            setTextColor(0xFFE7F7FF.toInt())
+            val density = resources.displayMetrics.density
+            fun paint(focused: Boolean) = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                if (focused) intArrayOf(0xFFFFB84D.toInt(), 0xFF39254A.toInt(), 0xFF10213D.toInt())
+                else intArrayOf(0xFF102B4A.toInt(), 0xFF091A32.toInt(), 0xFF040D1D.toInt())
+            ).apply {
+                cornerRadius = 16 * density
+                setStroke(((if (focused) 4 else 2) * density).toInt(), if (focused) 0xFFFFA52E.toInt() else 0xFF38C8FF.toInt())
+            }
+            fun applyFocusStyle(focused: Boolean) {
+                background = paint(focused)
+                setTextColor(if (focused) 0xFFFFFFFF.toInt() else 0xFFE7F7FF.toInt())
+                scaleX = if (focused) 1.035f else 1f
+                scaleY = if (focused) 1.035f else 1f
+                elevation = (if (focused) 12f else 2f) * density
+            }
+            applyFocusStyle(false)
+            setOnFocusChangeListener { _, focused -> applyFocusStyle(focused) }
+            setOnClickListener { action() }
+        }
+        val density = resources.displayMetrics.density
+        val column = FrameLayout(this).apply {
+            clipToOutline = true
+        }
+        val contentColumn = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER
+            // Reserve the complete right-hand strip for the large creator portrait.
+            setPadding((26 * density).toInt(), (22 * density).toInt(),
+                (194 * density).toInt(), (22 * density).toInt())
+            minimumHeight = (330 * density).toInt()
             addView(ImageView(this@MainActivity).apply {
-                setImageResource(R.drawable.ic_launcher)
+                setImageResource(R.drawable.astronaut_mark)
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                contentDescription = "Эмблема DmitryTranslation"
-            }, android.widget.LinearLayout.LayoutParams(76, 76))
+                contentDescription = "Логотип Dmitry Translation"
+            }, android.widget.LinearLayout.LayoutParams((88 * density).toInt(), (88 * density).toInt()))
             addView(TextView(this@MainActivity).apply {
-                text = "DmitryTranslation"
-                textSize = 28f
+                text = "Dmitry Translation"
+                textSize = 30f
                 gravity = Gravity.CENTER
-                setTextColor(0xFFFFE8D5.toInt())
+                setTextColor(0xFFE7F7FF.toInt())
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setShadowLayer(14f, 0f, 0f, 0xFFFF7A24.toInt())
+                setShadowLayer(14f, 0f, 0f, 0xFF38C8FF.toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
             addView(TextView(this@MainActivity).apply {
-                text = "КОСМИЧЕСКАЯ СТАНЦИЯ  •  БЕСПРОВОДНОЕ ПОДКЛЮЧЕНИЕ"
+                text = "Создатель приложения — Дмитрий Воронин"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(0xFF8DE8FF.toInt())
+                setPadding(0, (5 * density).toInt(), 0, (10 * density).toInt())
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(TextView(this@MainActivity).apply {
+                text = "Трансляция экрана и звука"
+                textSize = 16f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFB8EFFF.toInt())
+                setPadding(0, (4 * density).toInt(), 0, (18 * density).toInt())
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            val actions = android.widget.LinearLayout(this@MainActivity).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            actions.addView(menuButton("▦\nПодключение\nпо QR-коду") { showQrDialog() },
+                android.widget.LinearLayout.LayoutParams(0, (88 * density).toInt(), 1f).apply {
+                    rightMargin = (8 * density).toInt()
+                })
+            actions.addView(menuButton("⚙\nНастройки") { showTvPermissionsInfo() },
+                android.widget.LinearLayout.LayoutParams(0, (88 * density).toInt(), 1f).apply {
+                    leftMargin = (4 * density).toInt()
+                    rightMargin = (4 * density).toInt()
+                })
+            actions.addView(menuButton("ⓘ\nО приложении") { showAboutDialog() },
+                android.widget.LinearLayout.LayoutParams(0, (88 * density).toInt(), 1f).apply {
+                    leftMargin = (8 * density).toInt()
+                })
+            addView(actions, android.widget.LinearLayout.LayoutParams(-1, -2))
+        }
+        column.addView(contentColumn, FrameLayout.LayoutParams(-1, -2))
+        column.addView(ImageView(this@MainActivity).apply {
+            setImageResource(R.drawable.profile_photo)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "Фотография создателя приложения Дмитрия Воронина"
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 14 * density
+                setStroke((2 * density).toInt(), 0xFFFFB84D.toInt())
+            }
+            clipToOutline = true
+        }, FrameLayout.LayoutParams((176 * density).toInt(), -1, Gravity.END))
+        column.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xE8153454.toInt(), 0xE9081730.toInt(), 0xE8030918.toInt())
+        ).apply {
+            cornerRadius = 28f * resources.displayMetrics.density
+            setStroke((2f * resources.displayMetrics.density).toInt(), 0xFF38C8FF.toInt())
+        }
+        column.elevation = 18f * density
+        pairingPanel = column
+        root.addView(column, FrameLayout.LayoutParams((860 * resources.displayMetrics.density).toInt(), -2, Gravity.CENTER).apply {
+            leftMargin = (20 * resources.displayMetrics.density).toInt()
+            rightMargin = (20 * resources.displayMetrics.density).toInt()
+        })
+        root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { leftMargin = 24; rightMargin = 24; bottomMargin = 52 })
+        notificationPanel = TvNotificationPanel(this)
+        val density = resources.displayMetrics.density
+        val notificationWidth = (230 * density).toInt()
+        val notificationHeight = (460 * density).toInt()
+        val brand = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding((12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt())
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xF0153454.toInt(), 0xF00A1830.toInt(), 0xF0061226.toInt())
+            ).apply {
+                cornerRadius = 18 * density
+                setStroke((2 * density).toInt(), 0xFF38C8FF.toInt())
+            }
+            elevation = 14 * density
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.profile_photo)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                contentDescription = "Фотография владельца Dmitry Translation"
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 14 * density
+                    setStroke((2 * density).toInt(), 0xFF38C8FF.toInt())
+                }
+                clipToOutline = true
+            }, android.widget.LinearLayout.LayoutParams((132 * density).toInt(), (132 * density).toInt()))
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.astronaut_mark)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = "Логотип Dmitry Translation"
+            }, android.widget.LinearLayout.LayoutParams((64 * density).toInt(), (64 * density).toInt()).apply {
+                topMargin = (10 * density).toInt()
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Dmitry Translation"
+                textSize = 17f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFE7F7FF.toInt())
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(TextView(this@MainActivity).apply {
+                text = "Создатель приложения — Дмитрий Воронин"
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTextColor(0xFF8DE8FF.toInt())
+                setPadding(0, (5 * density).toInt(), 0, (8 * density).toInt())
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(TextView(this@MainActivity).apply {
+                text = "Трансляция экрана"
                 textSize = 13f
                 gravity = Gravity.CENTER
-                setTextColor(0xFFFFA24A.toInt())
-                setPadding(0, 4, 0, 12)
+                setTextColor(0xFF8DE8FF.toInt())
+                setPadding(0, (6 * density).toInt(), 0, (10 * density).toInt())
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
-            addView(qrView, android.widget.LinearLayout.LayoutParams(260, 260))
-            addView(info, android.widget.LinearLayout.LayoutParams(-1, -2))
+            brandingStatus = TextView(this@MainActivity).apply {
+                text = "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTextColor(0xFF8DE8FF.toInt())
+                setPadding((6 * density).toInt(), (8 * density).toInt(), (6 * density).toInt(), (8 * density).toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 10 * density
+                    setColor(0xAA061226.toInt())
+                    setStroke((1 * density).toInt(), 0xFF38C8FF.toInt())
+                }
+            }
+            addView(brandingStatus, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
-        column.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(0xE82B1008.toInt(), 0xE90F0805.toInt(), 0xE8250C05.toInt())).apply { cornerRadius = 28f * resources.displayMetrics.density; setStroke((2f * resources.displayMetrics.density).toInt(), 0xFFFF6826.toInt()) }
-        column.setPadding(22, 20, 22, 20)
-        column.elevation = 18f * resources.displayMetrics.density
-        pairingPanel = column
-        root.addView(column, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { leftMargin = 24; rightMargin = 24 })
-        root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { leftMargin = 24; rightMargin = 24; bottomMargin = 52 })
+        brandingPanel = brand
+        brandingPanel.visibility = View.GONE
+
+        // Side rails keep the live phone image centered and reserve no space above it.
+        tvClock = MetroNixieClockView(this).apply {
+            update(Date())
+            contentDescription = "Часы Metro 2033: время с секундами и полная дата"
+        }
+        phoneBatteryStatus = BatteryStatusView(this, "Телефон")
+
+        val leftPanel = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            setPadding((8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt())
+            addView(tvClock, android.widget.LinearLayout.LayoutParams((230 * density).toInt(), (76 * density).toInt()).apply {
+                bottomMargin = (10 * density).toInt()
+            })
+            addView(notificationPanel, android.widget.LinearLayout.LayoutParams(notificationWidth, notificationHeight))
+        }
+        tvStatusStrip = leftPanel
+        root.addView(leftPanel, FrameLayout.LayoutParams((250 * density).toInt(), -1, Gravity.START or Gravity.CENTER_VERTICAL).apply {
+            leftMargin = (6 * density).toInt()
+        })
+
+        val rightPanel = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            setPadding((6 * density).toInt(), (12 * density).toInt(), (6 * density).toInt(), (12 * density).toInt())
+            addView(phoneBatteryStatus, android.widget.LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = (12 * density).toInt()
+            })
+            addView(brandingPanel, android.widget.LinearLayout.LayoutParams((190 * density).toInt(), -2))
+        }
+        tvRightPanel = rightPanel
+        root.addView(rightPanel, FrameLayout.LayoutParams((202 * density).toInt(), -1, Gravity.END or Gravity.CENTER_VERTICAL).apply {
+            rightMargin = (6 * density).toInt()
+        })
+        leftPanel.visibility = View.GONE
+        rightPanel.visibility = View.GONE
+
+        snowfallView = SnowfallView(this)
+        root.addView(snowfallView, FrameLayout.LayoutParams(-1, -1))
+        applyFrostText(root)
         setContentView(root)
+        // Recalculate the video viewport if Android TV changes its usable screen size.
+        rootLayout.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            val sizeChanged = (right - left) != (oldRight - oldLeft) ||
+                (bottom - top) != (oldBottom - oldTop)
+            val videoWidth = lastVideoWidth
+            val videoHeight = lastVideoHeight
+            if (sizeChanged && streamActive && videoWidth > 1 && videoHeight > 1) {
+                rootLayout.post { fitSurfaceToAspect(videoWidth, videoHeight) }
+            }
+        }
+        // Put the first menu tile into focus immediately so the TV remote always
+        // has an obvious selected item when the receiver opens.
+        pairingPanel.post {
+            val firstAction = (pairingPanel as? android.widget.LinearLayout)
+                ?.let { panel -> (0 until panel.childCount).map { panel.getChildAt(it) }
+                    .filterIsInstance<android.widget.LinearLayout>()
+                    .firstOrNull { it.childCount >= 3 } }
+                ?.getChildAt(0)
+            firstAction?.requestFocus()
+        }
         surfaceView.holder.addCallback(this)
         Thread({ listenVideo() }, "screenmirror-video-listener").start()
         Thread({ listenControl() }, "screenmirror-control-listener").start()
         Thread({ listenAudio() }, "screenmirror-audio-listener").start()
+        notificationServer = NotificationSocketServer { item -> runOnUiThread { notificationPanel.accept(item) } }
+        notificationServer?.start()
         registerDiscovery()
+        statusTicker.run()
+    }
+
+
+    private fun updateStreamingChrome() {
+        val density = resources.displayMetrics.density
+        val leftInset = (220 * density).toInt()
+        val rightInset = (172 * density).toInt()
+        (surfaceView.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+            params.leftMargin = leftInset
+            params.rightMargin = rightInset
+            params.topMargin = 0
+            params.bottomMargin = 0
+            params.gravity = Gravity.CENTER
+            surfaceView.layoutParams = params
+        }
+        (pausedLayer.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+            params.leftMargin = leftInset
+            params.rightMargin = rightInset
+            params.topMargin = 0
+            params.bottomMargin = 0
+            params.gravity = Gravity.CENTER
+            pausedLayer.layoutParams = params
+        }
+        val visible = streamActive && activityVisible
+        if (::tvStatusStrip.isInitialized) tvStatusStrip.visibility = if (visible) View.VISIBLE else View.GONE
+        if (::tvRightPanel.isInitialized) tvRightPanel.visibility = if (visible) View.VISIBLE else View.GONE
+        snowfallView.sideBandWidthDp = 128
+        snowfallView.visibility = View.VISIBLE
+        notificationPanel.setStreaming(visible)
+        brandingPanel.visibility = if (visible) View.VISIBLE else View.GONE
+        brandingStatus.text = if (streamActive) "● ПОДКЛЮЧЕНО" else "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ"
+    }
+
+    private fun applyFrostText(view: View) {
+        if (view is TextView) {
+            view.paint.shader = android.graphics.LinearGradient(
+                0f, 0f, 0f, (view.textSize.coerceAtLeast(12f) * 1.35f),
+                intArrayOf(0xFFFFFFFF.toInt(), 0xFF73DFFF.toInt(), 0xFFEAFBFF.toInt()),
+                null, android.graphics.Shader.TileMode.CLAMP
+            )
+            view.setShadowLayer(2.2f, 0f, 0f, 0x7738C8FF)
+            view.invalidate()
+        }
+        if (view is android.view.ViewGroup) {
+            for (index in 0 until view.childCount) applyFrostText(view.getChildAt(index))
+        }
+    }
+
+    private fun attachDialogSnow(dialog: AlertDialog) {
+        val decor = dialog.window?.decorView as? android.view.ViewGroup ?: return
+        applyFrostText(decor)
+        val snow = SnowfallView(this)
+        decor.addView(snow, android.view.ViewGroup.LayoutParams(-1, -1))
+    }
+
+    private fun styleCosmicDialog(dialog: AlertDialog) {
+        val density = resources.displayMetrics.density
+        dialog.window?.setBackgroundDrawableResource(R.drawable.connection_photo_background)
+    }
+
+    private fun showQrDialog() {
+        (qrView.parent as? android.view.ViewGroup)?.removeView(qrView)
+        val density = resources.displayMetrics.density
+        val content = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding((20 * density).toInt(), (14 * density).toInt(), (20 * density).toInt(), (16 * density).toInt())
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xF41A252C.toInt(), 0xF4081118.toInt(), 0xF41D2C35.toInt())
+            ).apply {
+                cornerRadius = 20 * density
+                setStroke((2 * density).toInt(), 0xFF73DFFF.toInt())
+            }
+            addView(qrView, android.widget.LinearLayout.LayoutParams((300 * density).toInt(), (300 * density).toInt()))
+            addView(TextView(this@MainActivity).apply {
+                text = "ОТСКАНИРУЙТЕ КОД НА ТЕЛЕФОНЕ  •  ОБА УСТРОЙСТВА В ОДНОЙ СЕТИ"
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFB9F0FF.toInt())
+                setPadding(0, (12 * density).toInt(), 0, 0)
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+        }
+        val dialog = AlertDialog.Builder(this).setTitle("Подключение по QR-коду").setView(content)
+            .setPositiveButton("Готово", null).show()
+        styleCosmicDialog(dialog)
+        attachDialogSnow(dialog)
+    }
+
+    private fun showAboutDialog() {
+        val dialog = AlertDialog.Builder(this).setTitle("О Dmitry Translation")
+            .setMessage("Dmitry Translation передаёт изображение и звук с телефона на телевизор по локальной сети.\n\nДля подключения используйте QR-код. Устройства должны находиться в одной сети.")
+            .setPositiveButton("Закрыть", null).show()
+        styleCosmicDialog(dialog)
+        attachDialogSnow(dialog)
+    }
+
+    private fun showTvPermissionsInfo() {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Разрешения Dmitry Translation")
+            .setMessage(
+                "На телевизоре приложение работает как приёмник трансляции.\n\n" +
+                "Сеть и Wi-Fi — необходимые системные разрешения уже объявлены в приложении и выдаются Android автоматически.\n\n" +
+                "Камера — не требуется.\n" +
+                "Микрофон — не требуется: звук приходит с телефона по сети.\n" +
+                "Показ поверх других приложений — не требуется.\n" +
+                "Уведомления — не требуются для приёма трансляции.\n\n" +
+                "Экран телевизора удерживается включённым, пока приложение активно. " +
+                "Если прошивка телевизора ограничивает работу в фоне, это настраивается отдельно в системных настройках и зависит от производителя."
+            )
+            .setPositiveButton("Понятно", null)
+            .show()
+        styleCosmicDialog(dialog)
+        attachDialogSnow(dialog)
+    }
+
+    private fun acquireReceiverWifiLock() {
+        try {
+            val wifi = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
+            if (wifi.isWifiEnabled) {
+                @Suppress("DEPRECATION")
+                receiverWifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "DmitryTranslation:TV-Wifi").apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("DmitryTranslation", "TV Wi-Fi lock unavailable", e)
+        }
+    }
+
+    private fun releaseReceiverWifiLock() {
+        try { receiverWifiLock?.let { if (it.isHeld) it.release() } } catch (e: Exception) {
+            android.util.Log.w("DmitryTranslation", "TV Wi-Fi lock release failed", e)
+        } finally { receiverWifiLock = null }
     }
 
     private fun registerDiscovery() {
@@ -208,10 +602,29 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         if (ip != null) {
             try {
                 val matrix = MultiFormatWriter().encode("screenmirror://$ip:8988", BarcodeFormat.QR_CODE, 420, 420)
-                val pixels = IntArray(420 * 420)
-                for (y in 0 until 420) for (x in 0 until 420) pixels[y * 420 + x] = if (matrix[x, y]) 0xFF451006.toInt() else 0xFFFFC15A.toInt()
-                qrView.setImageBitmap(Bitmap.createBitmap(pixels, 420, 420, Bitmap.Config.ARGB_8888))
-                status.text = "DmitryTranslation\nАдрес телевизора: $ip"
+                // Icy branded QR: keep every ZXing module perfectly square so finder
+                // patterns and timing patterns remain standards-compliant and easy to scan.
+                val qrBitmap = Bitmap.createBitmap(420, 420, Bitmap.Config.ARGB_8888)
+                val canvas = android.graphics.Canvas(qrBitmap)
+                // High-contrast icy-blue QR: pure white quiet field and deep-blue square modules.
+                canvas.drawColor(0xFFFFFFFF.toInt())
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xFF064B78.toInt()
+                    style = android.graphics.Paint.Style.FILL
+                }
+                val cell = 420f / matrix.width.toFloat()
+                val inset = 0f
+                for (y in 0 until matrix.height) {
+                    for (x in 0 until matrix.width) {
+                        if (matrix[x, y]) {
+                            val left = x * cell + inset
+                            val top = y * cell + inset
+                            canvas.drawRect(left, top, (x + 1) * cell - inset, (y + 1) * cell - inset, paint)
+                        }
+                    }
+                }
+                qrView.setImageBitmap(qrBitmap)
+                status.text = "Dmitry Translation\nАдрес телевизора: $ip"
             } catch (e: Exception) { android.util.Log.w("DmitryTranslation", "QR generation failed", e) }
         }
     }
@@ -288,26 +701,41 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun fitSurfaceToAspect(videoWidth: Int, videoHeight: Int) {
-        val ready = java.util.concurrent.CountDownLatch(1)
-        runOnUiThread {
-            try {
-                val screenWidth = rootLayout.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-                val screenHeight = rootLayout.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
-                // Fit the complete phone frame inside the TV screen. Keep the source aspect ratio;
-                // the root background is black, so only the smallest required letterbox bars remain.
-                val scale = minOf(
-                    screenWidth.toFloat() / videoWidth.toFloat(),
-                    screenHeight.toFloat() / videoHeight.toFloat()
-                )
-                val fittedWidth = (videoWidth * scale).toInt().coerceAtLeast(2)
-                val fittedHeight = (videoHeight * scale).toInt().coerceAtLeast(2)
-                surfaceView.holder.setFixedSize(videoWidth, videoHeight)
-                surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER)
-            } finally {
-                ready.countDown()
+        val applyFit: () -> Unit = {
+            val screenWidth = rootLayout.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+            val screenHeight = rootLayout.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+            val density = resources.displayMetrics.density
+            // Keep the video flush with the top and bottom edges. Preserve its native aspect ratio.
+            // Slightly reduce the side rails while leaving room for the TV status panels.
+            val leftInset = (220 * density).toInt()
+            val rightInset = (172 * density).toInt()
+            val usableWidth = (screenWidth - leftInset - rightInset).coerceAtLeast(2)
+            val usableHeight = screenHeight.coerceAtLeast(2)
+            val scale = minOf(
+                usableWidth.toFloat() / videoWidth.toFloat(),
+                usableHeight.toFloat() / videoHeight.toFloat()
+            )
+            val fittedWidth = (videoWidth * scale).toInt().coerceAtLeast(2)
+            val fittedHeight = (videoHeight * scale).toInt().coerceAtLeast(2)
+            surfaceView.holder.setFixedSize(videoWidth, videoHeight)
+            surfaceView.layoutParams = FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER).apply {
+                leftMargin = leftInset
+                rightMargin = rightInset
+                topMargin = 0
+                bottomMargin = 0
             }
         }
-        ready.await(3, java.util.concurrent.TimeUnit.SECONDS)
+        // Avoid posting to, then blocking, the main thread when a TV layout change triggers this method.
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            applyFit()
+        } else {
+            val ready = java.util.concurrent.CountDownLatch(1)
+            runOnUiThread {
+                try { applyFit() } finally { ready.countDown() }
+            }
+            try { ready.await(3, java.util.concurrent.TimeUnit.SECONDS) }
+            catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        }
     }
 
     private fun awaitSurface(): Surface? {
@@ -326,16 +754,20 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         try {
             controlServer = ServerSocket(8989)
             while (alive.get()) {
-                val peer = controlServer!!.accept()
+                val peer = controlServer!!.accept().apply { keepAlive = true; tcpNoDelay = true }
                 Thread({
                     peer.use { s ->
                         val input = DataInputStream(s.getInputStream())
                         while (alive.get()) {
                             when (input.readInt()) {
-                                2 -> { audioEnabled = true; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\\nЗвук включён" } }
-                                3 -> { audioEnabled = false; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\\nЗвук выключен" } }
+                                2 -> { audioEnabled = true; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\nЗвук включён" } }
+                                3 -> { audioEnabled = false; runOnUiThread { if (activityVisible) status.text = "DmitryTranslation\nЗвук выключен" } }
                                 4 -> { videoPaused = false; runOnUiThread { if (activityVisible) { pausedLayer.visibility = View.GONE; status.visibility = View.GONE } } }
                                 5 -> { videoPaused = true; runOnUiThread { if (activityVisible) { pausedLayer.visibility = View.VISIBLE; status.visibility = View.GONE } } }
+                                6 -> {
+                                    val level = input.readInt().coerceIn(0, 100)
+                                    runOnUiThread { updatePhoneBattery(level) }
+                                }
                             }
                         }
                     }
@@ -344,15 +776,19 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         } catch (e: Exception) { if (alive.get()) android.util.Log.e("DmitryTranslation", "control listener", e) }
     }
 
-    private fun listenVideo() {
-        try {
+    private fun updatePhoneBattery(level: Int) {
+        if (::phoneBatteryStatus.isInitialized) phoneBatteryStatus.setLevel(level)
+    }
+
+    private fun listenVideo() {        try {
             server = ServerSocket(8988)
             while (alive.get()) {
-                val client = server!!.accept()
+                val client = server!!.accept().apply { keepAlive = true; tcpNoDelay = true }
                 streamActive = true
                 runOnUiThread {
-                    backgroundView.visibility = View.GONE
-                    backgroundShade.visibility = View.GONE
+                    updateStreamingChrome()
+                    backgroundView.visibility = View.VISIBLE
+                    backgroundShade.visibility = View.VISIBLE
                     surfaceView.visibility = View.VISIBLE
                     if (activityVisible) { pairingPanel.visibility = View.GONE; status.visibility = View.GONE }
                 }
@@ -370,6 +806,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 val input = DataInputStream(socket.getInputStream())
                 val width = input.readInt()
                 val height = input.readInt()
+                lastVideoWidth = width
+                lastVideoHeight = height
                 require(width in 2..3840 && height in 2..2160)
                 applyOptimalDisplayMode(width, height)
                 val sps = readPacket(input)
@@ -388,23 +826,37 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 runOnUiThread { status.visibility = View.GONE }
                 val info = MediaCodec.BufferInfo()
                 while (alive.get() && !socket.isClosed) {
+                    // The sender's monotonic encoder PTS shares the audio capture timeline.
+                    val presentationTimeUs = input.readLong()
                     val packet = readPacket(input)
-                    val ix = codec.dequeueInputBuffer(10000)
-                    if (ix >= 0) {
-                        val buffer = codec.getInputBuffer(ix) ?: throw IllegalStateException("Видеодекодер недоступен")
-                        buffer.clear()
-                        require(packet.size <= buffer.remaining())
-                        buffer.put(packet)
-                        codec.queueInputBuffer(ix, 0, packet.size, System.nanoTime() / 1000, 0)
-                    }
-                    var out = codec.dequeueOutputBuffer(info, 0)
-                    while (out >= 0) {
-                        codec.releaseOutputBuffer(out, !videoPaused)
-                        out = codec.dequeueOutputBuffer(info, 0)
+                    // Never discard a received H.264 packet just because the decoder's input
+                    // queue is temporarily full. Drain decoded output and retry this same packet.
+                    var packetQueued = false
+                    while (alive.get() && !socket.isClosed && !packetQueued) {
+                        val ix = codec.dequeueInputBuffer(10_000)
+                        if (ix >= 0) {
+                            val buffer = codec.getInputBuffer(ix) ?: throw IllegalStateException("Видеодекодер недоступен")
+                            buffer.clear()
+                            require(packet.size <= buffer.remaining())
+                            buffer.put(packet)
+                            codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)
+                            packetQueued = true
+                        }
+                        var out = codec.dequeueOutputBuffer(info, 10_000)
+                        while (out >= 0) {
+                            if (videoPaused) {
+                                codec.releaseOutputBuffer(out, false)
+                            } else {
+                                // Use the encoder's monotonic PTS to present frames at their intended time.
+                                codec.releaseOutputBuffer(out, info.presentationTimeUs * 1000L)
+                            }
+                            out = codec.dequeueOutputBuffer(info, 0)
+                        }
                     }
                 }
             } catch (e: Exception) {
                 streamActive = false
+                runOnUiThread { updateStreamingChrome() }
                 if (alive.get()) runOnUiThread {
                     if (activityVisible) {
                         backgroundView.visibility = View.VISIBLE
@@ -417,7 +869,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 }
             } finally {
                 streamActive = false
-                runOnUiThread { restorePreferredDisplayMode() }
+                runOnUiThread { updateStreamingChrome(); restorePreferredDisplayMode() }
                 try { codec?.stop() } catch (_: Exception) {}
                 try { codec?.release() } catch (_: Exception) {}
                 if (decoder === codec) decoder = null
@@ -437,7 +889,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
         try {
             audioServer = ServerSocket(8990)
             while (alive.get()) {
-                val peer = audioServer!!.accept()
+                val peer = audioServer!!.accept().apply { keepAlive = true; tcpNoDelay = true }
                 Thread({ decodeAudio(peer) }, "screenmirror-audio-client").start()
             }
         } catch (e: Exception) { if (alive.get()) android.util.Log.e("DmitryTranslation", "audio listener", e) }
@@ -472,6 +924,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                 track.play()
                 val info = MediaCodec.BufferInfo()
                 while (alive.get() && !socket.isClosed) {
+                    val presentationTimeUs = input.readLong()
                     val size = input.readInt()
                     require(size in 1..65536)
                     val packet = ByteArray(size)
@@ -481,7 +934,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
                         val buf = codec.getInputBuffer(ix)!!
                         buf.clear()
                         buf.put(packet)
-                        codec.queueInputBuffer(ix, 0, packet.size, System.nanoTime() / 1000, 0)
+                        codec.queueInputBuffer(ix, 0, packet.size, presentationTimeUs, 0)
                     }
                     var out = codec.dequeueOutputBuffer(info, 0)
                     while (out >= 0) {
@@ -512,10 +965,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback {
     }
 
     override fun onDestroy() {
+        statusHandler.removeCallbacks(statusTicker)
         restorePreferredDisplayMode()
+        releaseReceiverWifiLock()
         alive.set(false)
         synchronized(surfaceLock) { surfaceLock.notifyAll() }
         try { server?.close(); controlServer?.close(); audioServer?.close() } catch (_: Exception) {}
+        notificationServer?.stop()
         try { nsdManager?.unregisterService(registration) } catch (_: Exception) {}
         try { decoder?.stop(); decoder?.release() } catch (_: Exception) {}
         decoder = null
