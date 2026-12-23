@@ -147,6 +147,10 @@ require("val usableWidth = (screenWidth - sideInset * 2).coerceAtLeast(2)" in tv
 require("val videoGravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full and
         "params.gravity = if (cinemaMode) Gravity.CENTER else Gravity.TOP or Gravity.CENTER_HORIZONTAL" in tv_full,
         "Cinema mode must centre the complete fitted video vertically and horizontally")
+require("rootLayout.addOnLayoutChangeListener" in tv_full and
+        "rootLayout.post { fitSurfaceToAspect(videoWidth, videoHeight) }" in tv_full and
+        "Looper.myLooper() == Looper.getMainLooper()" in tv_full,
+        "TV video viewport must re-fit safely when the actual screen dimensions change")
 require("Создатель приложения — Дмитрий Воронин" in tv,
         "TV creator caption missing")
 
