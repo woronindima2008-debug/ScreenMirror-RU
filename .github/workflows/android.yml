@@ -29,6 +29,16 @@ jobs:
           gradle-version: '8.9'
       - name: Собрать оба APK
         run: gradle --no-daemon assembleDebug
+      - name: Проверить комплект APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t sender_apks < <(find sender/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' | sort)
+          mapfile -t receiver_apks < <(find receiver/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' | sort)
+          test "${#sender_apks[@]}" -eq 1
+          test "${#receiver_apks[@]}" -eq 1
+          printf 'Телефон: %s\\nТВ: %s\\n' "${sender_apks[0]}" "${receiver_apks[0]}"
+          sha256sum "${sender_apks[0]}" "${receiver_apks[0]}" > SHA256SUMS.txt
       - name: Опубликовать APK
         uses: actions/upload-artifact@v4
         with:
@@ -36,5 +46,6 @@ jobs:
           path: |
             sender/build/outputs/apk/debug/*.apk
             receiver/build/outputs/apk/debug/*.apk
+            SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
