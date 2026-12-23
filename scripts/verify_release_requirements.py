@@ -82,7 +82,7 @@ require("attachDialogSnow(dialog)" in phone,
         "Phone dialogs must attach decorative snowfall")
 require("Создатель приложения — Дмитрий Воронин" in phone,
         "Phone creator caption missing")
-for label in ("Звук", "Изображение", "Остановить"):
+for label in ("Звук", "Изображение", "Кино", "Остановить"):
     require(label in service, f"Floating panel action missing: {label}")
 require("TYPE_APPLICATION_OVERLAY" in service and "FLAG_NOT_FOCUSABLE" in service,
         "Floating panel overlay behavior changed")
@@ -156,6 +156,11 @@ require("phoneBatteryStatus" in tv and "remoteBatteryStatus" in tv and
 require("writeInt(6)" in service and "BatteryManager.EXTRA_LEVEL" in service and
         "6 ->" in tv,
         "Phone battery percentage must be sent to the TV during mirroring")
+require("sendControl(if (cinemaMode) 7 else 8)" in service and
+        "7 -> setCinemaMode(true)" in tv and "8 -> setCinemaMode(false)" in tv and
+        "if (streamActive && !cinemaMode)" in tv and
+        "tvStatusStrip.visibility = if (streamActive && cinemaMode) View.GONE else View.VISIBLE" in tv,
+        "Cinema mode must be independently toggleable and use the full TV viewport without side panels")
 require("tvClock" not in phone and "phoneBatteryStatus" not in phone and "remoteBatteryStatus" not in phone,
         "Clock and battery status strip must not be added to the phone UI")
 require("setOnFocusChangeListener" in tv and "applyFocusStyle(focused)" in tv and
