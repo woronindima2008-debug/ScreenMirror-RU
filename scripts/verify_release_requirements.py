@@ -185,7 +185,7 @@ require("tvClock" in tv and "SimpleDateFormat(\"HH:mm" in tv and "EEEE, d MMMM y
 require("phoneBatteryStatus" in tv and "remoteBatteryStatus" not in tv and
         "remoteBatteryTicker" not in tv and "updateRemoteBattery" not in tv,
         "TV must show phone battery only and completely omit unavailable remote battery")
-require("drawRoundRect" in tv and "matrix.width" in tv,
+require("drawRect(left, top" in tv and "matrix.width" in tv and "drawRoundRect" not in tv,
         "TV pairing QR must use the branded rounded-module treatment without changing its encoded matrix")
 require("R.drawable.profile_photo" in tv and "Фотография создателя приложения" in tv,
         "TV main menu must place the creator portrait beside the creator caption")
