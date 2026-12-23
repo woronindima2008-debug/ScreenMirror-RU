@@ -139,7 +139,7 @@ require("Создатель приложения — Дмитрий Ворони
 
 # Clock and both battery indicators are TV-only. Phone percentage is sent over the
 # existing control channel; remote battery must be a real platform reading or unavailable.
-require("tvClock" in tv and "SimpleDateFormat(\"HH:mm\"" in tv,
+require("tvClock" in tv and "SimpleDateFormat(\"HH:mm" in tv and "EEE, d MMM" in tv,
         "TV must display a digital clock based on the TV's own system time")
 require("phoneBatteryStatus" in tv and "remoteBatteryStatus" in tv and
         "getBatteryState" in tv and "нет данных" in tv,
